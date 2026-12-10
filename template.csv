@@ -1,0 +1,10 @@
+﻿基礎欄位,,,,,,,,,,,,,,,,,,,★自訂規格開始,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+*語系,"*層級
+(parent/child)","*父層自訂網址
+(子層才需填寫)",*產品標題,"*自訂網址
+(唯一值不可重複)
+請遵守填寫規範",*產品大類自訂網址,*產品次類自訂網址,*產品次次類自訂網址,SEO標題,SEO描述語,SEO關鍵字,SEO其他設定,內頁簡述,詳細說明,"列表圖片名稱
+(產品自訂網址.副檔名)","對應標籤
+(多值請使用換行分開)","對應-最新消息自訂網址
+(多值請使用換行分開)","對應-檔案名稱
+(多值請使用換行分開)",排序,height_mm_max,inductance_l_uH,dcr25c_mw,dcr25c_mwtolerance,irmsamps_dt20c,irmsamps_dt35c,irmsamps_dt40c,imaxampsdt100c,isat1amps_25c_drop_10,isat2amps_25c_drop_20,isat3amps_45c_drop_20,isat4amps_75c_drop_20,isat5amps_85c_drop_20,isat6amps_100c_drop_20,isat7amps_105c_drop_20,isat8amps_125c_drop_20,isat9amps_150c_drop_20,isat10amps_25c_drop_30,isat11amps_75c_drop_30,isat12amps_100c_drop_30,isat13amps_125c_drop_30,isat14amps_25c_drop_35,isat15amps_105c_drop_35,dimension_lmm_max,dimension_wmm_max,rev_no,inductance_tolerance,impedance_ferrite_bead,frequency,inductor_diameter_max,lead_spacing_typical_in_mm,smd_case_size,description,rated_voltagevdc,insulationresistancem_ohmmin,srfmhzmin,qmin,inductance_balance_maxmh,turns_ratio,leakage_inductancemh,magnetics_type,lead_spacing_1typical_in_mm,lead_spacing_2typical_in_mm,quantity_per_reel,quantity_per_tray,quantity_per_box,isat16amps_25c_drop_50,insertion_loss_measurement_db,test_freqmhz,marking_color,idc_max_ferrite_beadmamps,i_rate_amps_drop_25_or_t_40c,i_max_amps_drop_20_t_30c,irmsamps_dt25c,inductance1_2_4_3mh_min,inductance_difference1_2_4_3mh_max,dcr1_24_3mw_max,isat17amps_25c_drop_5,keyword,picture,pdf_document_name,note,special_note,wiremm_maxf,vrate_v,vwithstanding_v,imaxamps,irmsamps_dt10,irmsamps_dt30,isat16amps_25drop_40,application,construction
