@@ -138,6 +138,39 @@ def current_target(header,sat,rise):
     return SKIP,'Notes: verify manually / 請確認定義'
 
 
+def series_part(name, series):
+    # Accept explicit A/B/C or other alphanumeric variants in the electrical table.
+    return bool(series and re.fullmatch(re.escape(series)+r'[A-Z0-9]*-[A-Za-z0-9][A-Za-z0-9._/-]*',name))
+
+
+def electrical_text_rows(text, series):
+    # Never scan chart pages or treat axis labels as electrical specifications.
+    m=re.search(r'(?is)\bElectrical\s+Characteristics?\b(.*?)(?=\bMechanical\s+Dimensions?\b|\bInductance\s+Characteristics?\b|\bNotes?\s*:|\Z)',text)
+    if not m: return []
+    rows=extract_rows(re.sub(r',\s*(?=\d+(?:\.\d+)?\s*%)',' ',m.group(1)),series)
+    return [r for r in rows if len(r)>=4 and series_part(r[0],series)]
+
+
+def split_ocl_tolerance(rows, mapping, header):
+    """Separate row-specific symmetric OCL tolerance, preserving ambiguous values for review."""
+    i=next((j for j,k in enumerate(mapping) if k.startswith('Inductance (')),None)
+    if i is None or T in mapping: return rows,mapping,header
+    pct=r'\s*,?\s*(?:±|\+\s*/\s*-)?\s*('+NUM+r')\s*%\s*'
+    if i+1<len(mapping) and mapping[i+1]==SKIP and not header[i+1].strip():
+        vals=[re.fullmatch(pct,r[i+1]) for r in rows]
+        if any(vals) and all(m or not r[i+1].strip() for m,r in zip(vals,rows)):
+            mapping[i+1]=T; header[i+1]='OCL Tolerance (%)'
+            for m,r in zip(vals,rows): r[i+1]=m.group(1) if m else ''
+            return rows,mapping,header
+    combined=[re.fullmatch(r'\s*('+NUM+r')\s*[,;]\s*(?:±|\+\s*/\s*-)?\s*('+NUM+r')\s*%\s*',r[i]) for r in rows]
+    if any(combined) and all(m or re.fullmatch(NUM,r[i]) for m,r in zip(combined,rows)):
+        header.append('OCL Tolerance (%)'); mapping.append(T)
+        for m,r in zip(combined,rows):
+            if m: r[i]=m.group(1)
+            r.append(m.group(2) if m else '')
+    return rows,mapping,header
+
+
 def pdf_table_specs(doc, text, cfg):
     specs=[]; mechanics=[]
     part_re=re.compile(r'[A-Za-z][A-Za-z0-9._/-]*\d[A-Za-z0-9._/-]*')
@@ -157,7 +190,7 @@ def pdf_table_specs(doc, text, cfg):
             if not cells: continue
             if len(cells)>=3 and len(cells[0])>=3 and cells[0][:3]==['A','B','C'] and all(re.fullmatch(r'Max\.?',x,re.I) for x in cells[1][:3]):
                 if all(re.fullmatch(NUM,x) for x in cells[2][:3]): mechanics.append(cells[2][:3])
-            start=next((i for i,row in enumerate(cells) if row and row[0] and part_re.fullmatch(row[0]) and series and row[0].upper().startswith(series.upper()+'-')),None)
+            start=next((i for i,row in enumerate(cells) if row and row[0] and series_part(row[0],series)),None)
             if start is None or not start: continue
             width=max(len(r) for r in cells)
             header=[' '.join(row[j] for row in cells[:start] if j < len(row) and row[j]) for j in range(width)]
@@ -171,7 +204,7 @@ def pdf_table_specs(doc, text, cfg):
                     if u:
                         unit={'nh':'nH','uh':'uH','mh':'mH'}[u.group(1).lower()];target=f'Inductance ({unit})';has_ocl=True
                         ts=re.findall(r'(?:±|\+\s*/\s*-)\s*('+NUM+r')\s*%',norm)
-                        if len(set(ts))==1 and not asymmetric_source(norm): local_tol=ts[0]
+                        if len(set(ts))==1 and len(re.findall(r'\d+(?:\.\d+)?\s*%',norm))==1 and not asymmetric_source(norm): local_tol=ts[0]
                 elif re.match(r'(?i)\s*DCR\b',norm):
                     if re.search(r'(?i)m(?:Ω|ohm)',norm): target='DCR (mOhm)'
                     elif re.search(r'(?i)Ω|ohm',norm): target='DCR (Ohm)'
@@ -185,9 +218,11 @@ def pdf_table_specs(doc, text, cfg):
             rows=[]
             for row in cells[start:]:
                 rr=row+['']*(width-len(row))
-                if rr and rr[0] and part_re.fullmatch(rr[0]) and rr[0].upper().startswith(series.upper()+'-'):
+                if rr and rr[0] and series_part(rr[0],series):
                     rows.append(rr[:width])
             if not rows: continue
+            rows,mapping,header=split_ocl_tolerance(rows,mapping,header)
+            if T in mapping: local_tol=''
             if dcr_tol:
                 header.append('DCR tol %'); mapping.append('dcr25c_mwtolerance'); rows=[r+[dcr_tol] for r in rows]
             specs.append((rows,mapping,header,local_tol))

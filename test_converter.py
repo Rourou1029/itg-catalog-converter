@@ -75,4 +75,23 @@ class CurrentDefinitionTests(unittest.TestCase):
         self.assertEqual([records[2][c.H.index(k)] for k in self.EXPECTED],['52','45','43','70'])
         self.assertEqual(records[0][12],'100.0nH-150.0nH, 15%, 0.17mOhm, 70.0A-52.0A Max. SMD Power Bead')
 
+class VariantTableTests(unittest.TestCase):
+    def test_split_and_combined_ocl_tolerance(self):
+        for rows,mapping,header in [
+            ([['SL2820A-R05LHF','50.00',', 15%'],['SL2820C-R15MHF','150.00',', 20%']],[c.PN,'Inductance (nH)',c.SKIP],['Part Number','OCL (nH) ± 15% or 20%','']),
+            ([['SL2820A-R05LHF','50.00, 15%'],['SL2820C-R15MHF','150.00, 20%']],[c.PN,'Inductance (nH)'],['Part Number','OCL (nH) ± 15% or 20%'])]:
+            rows,mapping,header=c.split_ocl_tolerance(rows,mapping,header)
+            self.assertEqual(mapping,[c.PN,'Inductance (nH)',c.T])
+            self.assertEqual([r[1:] for r in rows],[['50.00','15'],['150.00','20']])
+    def test_variants_and_chart_fallback(self):
+        for v in ['A','B','C','']:
+            self.assertTrue(c.series_part('SL2820'+v+'-R05LHF','SL2820'))
+        self.assertFalse(c.series_part('SL2820x-R05LHF','SL2820'))
+        text='Electrical Characteristics of SL2820 Series:\nSL2820A-R05LHF 50.00 , 15% 0.25 90.00 86.00 77.00 75.00 43.00\nMechanical Dimension\nInductance Characteristics\nSL2820A-R25MHF 300.0'
+        self.assertEqual(c.electrical_text_rows(text,'SL2820'),[['SL2820A-R05LHF','50.00','15%','0.25','90.00','86.00','77.00','75.00','43.00']])
+        self.assertEqual(c.electrical_text_rows('SL2820A-R25MHF 300.0','SL2820'),[])
+    def test_ambiguous_row_tolerance_not_guessed(self):
+        rows,mapping,header=c.split_ocl_tolerance([['SL2820A-R05LHF','50.00','+30%/-20%']],[c.PN,'Inductance (nH)',c.SKIP],['Part Number','OCL',''])
+        self.assertEqual(mapping[-1],c.SKIP)
+
 if __name__=='__main__': unittest.main(verbosity=2)

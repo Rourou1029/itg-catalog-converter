@@ -84,7 +84,7 @@ def extracted(doc, text, filename):
     cfg.update(filename=filename,features=c.extract_features(text),cat='power-bead' if cfg['series'] in ('AFA41405B','FB13A') else '',asymmetric_source=c.asymmetric_source(text))
     rows,mapping,headers=c.pdf_table_specs(doc,text,cfg)
     if not rows:
-        rows=c.extract_rows(text,cfg['series'])
+        rows=c.electrical_text_rows(text,cfg['series'])
         mapping=[]; headers=[]
     preview=c.derive_preview({**cfg,'construction':cfg.get('construction','') or 'SMD','cat':cfg.get('cat','') or 'power-bead'}, rows, mapping) if rows and mapping else {'summary_desc':'','detailed_desc':cfg['features']}
     cfg.update(summary_desc=preview.get('summary_desc',''), detailed_desc=preview.get('detailed_desc',''))
@@ -142,7 +142,7 @@ def application(env,start):
     path=env.get('PATH_INFO','/'); method=env.get('REQUEST_METHOD','GET'); status='200 OK'; content_type='application/json; charset=utf-8'
     try:
         if path=='/healthz' and method=='GET':
-            body=b'{"status":"ok","version":"3.0.1"}'
+            body=b'{"status":"ok","version":"3.0.2"}'
         elif path=='/' and method=='GET':
             content_type='text/html; charset=utf-8'; body=(ROOT/'index.html').read_bytes()
         elif path=='/api/config' and method=='GET':
