@@ -94,4 +94,22 @@ class VariantTableTests(unittest.TestCase):
         rows,mapping,header=c.split_ocl_tolerance([['SL2820A-R05LHF','50.00','+30%/-20%']],[c.PN,'Inductance (nH)',c.SKIP],['Part Number','OCL',''])
         self.assertEqual(mapping[-1],c.SKIP)
 
+class HeaderAndDimensionTests(unittest.TestCase):
+    def test_compact_header_footnotes(self):
+        from types import SimpleNamespace as NS
+        page=NS(get_text=lambda *a:{'blocks':[{'lines':[{'spans':[{'text':'Isat1','flags':16,'bbox':(10,10,30,20)},{'text':'4','flags':17,'bbox':(30,9,34,16)}]}]}]})
+        table=NS(rows=[NS(cells=[(0,8,40,40)])])
+        h=c.header_without_footnote(page,table,0,'Isat14 (A) @25°C')
+        self.assertEqual(h,'Isat1 (A) @25°C')
+        self.assertEqual(c.current_target(h,{'1':{20}},set())[0],'isat2amps_25c_drop_20')
+    def test_referenced_dimensions(self):
+        from types import SimpleNamespace as NS
+        text='Features of EXAMPLE Series:\n• Food Print 12.80 x 8.60/8.30mm max footprint.\n• Low profile 8.50/10.50mm max height.\n2. Electrical Characteristics'
+        table=NS(extract=lambda:[['Type','EXAMPLE Series'],['A','See table above'],['B','12.00 Max.'],['C','See table above'],['D','12.50 ± 0.30']])
+        rows=[['8.60','8.50'],['8.30','10.50']]
+        mapping=[c.SKIP,c.SKIP];cfg={}
+        c.referenced_dimensions(text,[table],rows,mapping,['Dim. A (mm) Max.','Dim. C (mm) Max.'],cfg)
+        self.assertEqual(mapping,['dimension_wmm_max','height_mm_max'])
+        self.assertEqual(cfg,{'length':'12.8','width':'8.6','height':'10.5'})
+
 if __name__=='__main__': unittest.main(verbosity=2)

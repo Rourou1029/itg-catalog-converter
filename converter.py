@@ -171,6 +171,58 @@ def split_ocl_tolerance(rows, mapping, header):
     return rows,mapping,header
 
 
+def header_without_footnote(page, table, col, header):
+    """Strip only numeric superscripts actually present in the PDF header."""
+    try:
+        cell=table.rows[0].cells[col]
+        if not cell: return header
+        import fitz
+        box=fitz.Rect(cell)
+        box.y0-=3
+        spans=[sp for block in page.get_text('dict')['blocks'] for line in block.get('lines',[]) for sp in line['spans']]
+        for sp in spans:
+            label=sp['text'].strip()
+            if sp['flags'] & 1 or not re.fullmatch(r'(?i)(?:OCL|DCR|Isat\s*\d*|Irms\s*\d*)',label): continue
+            rect=fitz.Rect(sp['bbox'])
+            if not box.contains(fitz.Point((rect.x0+rect.x1)/2,(rect.y0+rect.y1)/2)): continue
+            for fn in spans:
+                fr=fitz.Rect(fn['bbox']); digit=fn['text'].strip()
+                if fn['flags'] & 1 and re.fullmatch(r'\d+',digit) and abs(fr.x0-rect.x1)<3 and abs(fr.y0-rect.y0)<6:
+                    return re.sub(r'^\s*'+re.escape(label)+r'\s*'+re.escape(digit)+r'(?=\s|\(|$)',label,header,count=1,flags=re.I)
+    except (AttributeError,KeyError,IndexError,TypeError,ValueError):
+        pass
+    return header
+
+
+def referenced_dimensions(text, tables, rows, mapping, headers, cfg):
+    """Map A/C only when mechanical cross-references and footprint agree."""
+    indexes={}
+    for i,h in enumerate(headers):
+        m=re.fullmatch(r'(?is)\s*Dim\.?\s*([AC])\s*\(mm\)\s*Max\.?\s*',h)
+        if m: indexes[m.group(1).upper()]=i
+    if set(indexes)!={'A','C'}: return
+    features=extract_features(text)
+    f=re.search(r'(?i)foo[td]\s*print\s*[:=]?\s*('+NUM+r')\s*[x×]\s*('+NUM+r'(?:\s*/\s*'+NUM+r')*)\s*mm',features)
+    h=re.search(r'(?i)('+NUM+r'(?:\s*/\s*'+NUM+r')*)\s*mm\s*(?:max\.?\s*)?height',features)
+    if not f or not h: return
+    try:
+        length=numeric(f.group(1)); widths={numeric(x) for x in f.group(2).split('/')}; heights={numeric(x) for x in h.group(1).split('/')}
+        row_widths={numeric(r[indexes['A']]) for r in rows}; row_heights={numeric(r[indexes['C']]) for r in rows}
+        if row_widths!=widths or row_heights!=heights: return
+        for t in tables:
+            cells=t.extract()
+            if not cells or len(cells[0])!=2 or str(cells[0][0]).strip().lower()!='type': continue
+            mech={str(r[0]).strip():str(r[1]).strip() for r in cells[1:] if len(r)==2}
+            if not all(re.search(r'(?i)see\s+table\s+above',mech.get(k,'')) for k in ('A','C')): continue
+            d=re.fullmatch(r'\s*('+NUM+r')\s*±\s*('+NUM+r')\s*',mech.get('D',''))
+            if not d or numeric(d.group(1))+numeric(d.group(2))!=length: continue
+            mapping[indexes['A']]='dimension_wmm_max'; mapping[indexes['C']]='height_mm_max'
+            cfg.update(length=fmt(length),width=fmt(max(widths)),height=fmt(max(heights)))
+            return
+    except (ValueError,IndexError):
+        return
+
+
 def pdf_table_specs(doc, text, cfg):
     specs=[]; mechanics=[]
     part_re=re.compile(r'[A-Za-z][A-Za-z0-9._/-]*\d[A-Za-z0-9._/-]*')
@@ -196,16 +248,17 @@ def pdf_table_specs(doc, text, cfg):
             header=[' '.join(row[j] for row in cells[:start] if j < len(row) and row[j]) for j in range(width)]
             if not re.search(r'(?i)part\s*(?:number|no)',header[0]): continue
             mapping=[PN]; local_tol=''; dcr_tol=''; has_ocl=False
-            for h in header[1:]:
-                norm=h.replace('µ','u').replace('μ','u').replace('Ω','Ω').replace('℃','°C').replace('Ԩ','°C')
+            for col,h in enumerate(header[1:],1):
+                clean=header_without_footnote(page,table,col,h)
+                norm=clean.replace('µ','u').replace('μ','u').replace('Ω','Ω').replace('℃','°C').replace('Ԩ','°C')
                 target=SKIP
-                if re.search(r'(?i)\bOCL\b|^\s*Inductance\b',norm) and not re.search(r'(?i)@\s*Isat|@\s*Irms',norm):
+                if re.search(r'(?i)\bOCL\d*\b|^\s*Inductance\b',norm) and not re.search(r'(?i)@\s*Isat|@\s*Irms',norm):
                     u=re.search(r'(?i)\b(nH|uH|mH)\b',norm)
                     if u:
                         unit={'nh':'nH','uh':'uH','mh':'mH'}[u.group(1).lower()];target=f'Inductance ({unit})';has_ocl=True
                         ts=re.findall(r'(?:±|\+\s*/\s*-)\s*('+NUM+r')\s*%',norm)
                         if len(set(ts))==1 and len(re.findall(r'\d+(?:\.\d+)?\s*%',norm))==1 and not asymmetric_source(norm): local_tol=ts[0]
-                elif re.match(r'(?i)\s*DCR\b',norm):
+                elif re.match(r'(?i)\s*DCR\d*\b',norm):
                     if re.search(r'(?i)m(?:Ω|ohm)',norm): target='DCR (mOhm)'
                     elif re.search(r'(?i)Ω|ohm',norm): target='DCR (Ohm)'
                     ts=re.findall(r'(?:±|\+\s*/\s*-)\s*('+NUM+r')\s*%',norm)
@@ -221,6 +274,7 @@ def pdf_table_specs(doc, text, cfg):
                 if rr and rr[0] and series_part(rr[0],series):
                     rows.append(rr[:width])
             if not rows: continue
+            referenced_dimensions(text,tables,rows,mapping,header,cfg)
             rows,mapping,header=split_ocl_tolerance(rows,mapping,header)
             if T in mapping: local_tol=''
             if dcr_tol:
@@ -283,7 +337,9 @@ def series_description(ds, construction, ptype):
     parts=[]
     ls=[numeric(x[L]) for x in ds if x.get(L,'')!='']
     if ls:
-        unit,scale=lunit(min(ls)); parts.append(range_text(ls,unit,scale))
+        unit,scale=lunit(min(ls))
+        if min(ls)<1<=max(ls)<1000: unit,scale='uH',Decimal(1)
+        parts.append(range_text(ls,unit,scale))
     ts=sorted({numeric(x[T]) for x in ds if x.get(T,'')!=''})
     if ts:
         if len(ts)==1: parts.append(fmt(ts[0])+'%')
