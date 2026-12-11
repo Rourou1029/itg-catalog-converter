@@ -1,20 +1,106 @@
-import base64, json, re, traceback
+import base64, json, re, io
 from pathlib import Path
 from wsgiref.simple_server import make_server
+from PIL import Image
 import converter as c
 ROOT=Path(__file__).resolve().parent
-MAX_REQUEST=40*1024*1024
+MAX_REQUEST=60*1024*1024
 
-def extracted(text, filename):
+
+def _data_url(png_bytes):
+    return 'data:image/png;base64,'+base64.b64encode(png_bytes).decode('ascii')
+
+
+def _pil_from_xref(doc, xref):
+    import fitz
+    pix=fitz.Pixmap(doc, xref)
+    if pix.alpha:
+        mode='RGBA'; data=pix.samples
+    else:
+        if pix.n>=4:
+            pix=fitz.Pixmap(fitz.csRGB, pix)
+        mode='RGB'; data=pix.samples
+    return Image.frombytes(mode, [pix.width, pix.height], data)
+
+
+def _remove_bg(img):
+    # Only remove border-connected background; preserve the white part marking.
+    from collections import deque
+    img=img.convert('RGBA'); w,h=img.size
+    if w*h>4_000_000: raise ValueError('Image exceeds 4 megapixels.')
+    px=img.load(); corners=[px[0,0],px[w-1,0],px[0,h-1],px[w-1,h-1]]
+    if any(a<255 for r,g,b,a in corners):
+        box=img.getbbox(); return img.crop(box) if box else img
+    bg=tuple(sorted(v[i] for v in corners)[2] for i in range(3))
+    if min(bg)<220 or max(bg)-min(bg)>25:
+        raise ValueError('Non-white or ambiguous background. Please provide a transparent PNG.')
+    q=deque(); seen=bytearray(w*h)
+    def visit(x,y):
+        i=y*w+x
+        if seen[i]:return
+        seen[i]=1
+        r,g,b,a=px[x,y]
+        if a==0 or max(abs(r-bg[0]),abs(g-bg[1]),abs(b-bg[2]))<=22:
+            px[x,y]=(r,g,b,0); q.append((x,y))
+    for x in range(w): visit(x,0); visit(x,h-1)
+    for y in range(h): visit(0,y); visit(w-1,y)
+    while q:
+        x,y=q.popleft()
+        if x:visit(x-1,y)
+        if x+1<w:visit(x+1,y)
+        if y:visit(x,y-1)
+        if y+1<h:visit(x,y+1)
+    box=img.getbbox()
+    if not box:raise ValueError('No visible product image.')
+    return img.crop(box)
+
+
+def _png(img):
+    out=io.BytesIO();img.save(out,format='PNG');return out.getvalue()
+
+
+def extract_product_image(doc):
+    if not len(doc): return None,'No PDF image; upload manually.'
+    page=doc[0]
+    # Limit to Features region, exclude repeat logos and footer. Do not guess if ambiguous.
+    top=page.search_for('Features'); bottom=page.search_for('Electrical Characteristic')
+    if not top or not bottom: return None,'Product photo region not identified; upload manually.'
+    y0=min(r.y0 for r in top); y1=min(r.y0 for r in bottom)
+    repeated={im[0] for p in list(doc)[1:] for im in p.get_images(full=True)}
+    candidates=set()
+    for im in page.get_images(full=True):
+        xref=im[0]
+        if xref in repeated: continue
+        for rect in page.get_image_rects(xref):
+            if rect.y0>=y0-10 and rect.y1<=y1+10 and rect.width*rect.height>=1800:
+                candidates.add(xref)
+    if len(candidates)!=1: return None,'No unique embedded product image; please upload manually.'
+    try:return _png(_remove_bg(_pil_from_xref(doc,next(iter(candidates))))),''
+    except Exception:return None,'Image background could not be processed safely; upload a transparent PNG.'
+
+
+def extracted(doc, text, filename):
     cfg=c.discover(text)
-    f=re.search(r'(?is)Features?\s+of\s+[^\n:]+:?\s*(.*?)\n\s*(?:2\.\s*)?Electrical\s+Characteristics?',text)
-    cfg.update(filename=filename,features=f.group(1).strip() if f else '',cat='power-bead' if cfg['series']=='AFA41405B' else '',ptype='',asymmetric_source=c.asymmetric_source(text))
-    rows=c.extract_rows(text,cfg['series'])
-    mapping=c.AFA_MAP if cfg['series']=='AFA41405B' and rows and all(len(r)==8 for r in rows) and re.search(r'L\s*@\s*Isat1',text,re.I) and re.search(r'\bOCL\b',text) and re.search(r'\bIrms\b',text) else []
-    return dict(cfg=cfg,text=text,rows='\n'.join('\t'.join(r) for r in rows),mapping=mapping)
+    cfg.update(filename=filename,features=c.extract_features(text),cat='power-bead' if cfg['series'] in ('AFA41405B','FB13A') else '',asymmetric_source=c.asymmetric_source(text))
+    rows,mapping,headers=c.pdf_table_specs(doc,text,cfg)
+    if not rows:
+        rows=c.extract_rows(text,cfg['series'])
+        mapping=[]; headers=[]
+    preview=c.derive_preview({**cfg,'construction':cfg.get('construction','') or 'SMD','cat':cfg.get('cat','') or 'power-bead'}, rows, mapping) if rows and mapping else {'summary_desc':'','detailed_desc':cfg['features']}
+    cfg.update(summary_desc=preview.get('summary_desc',''), detailed_desc=preview.get('detailed_desc',''))
+    img_bytes,img_warning=extract_product_image(doc)
+    cfg['image_filename']=c.image_filename(cfg['series'],cfg.get('rev',''),ext='png') if cfg.get('series') else ''
+    cfg['image_url']=c.image_url(cfg['image_filename'])
+    return dict(cfg=cfg,text=text,rows='\n'.join('\t'.join(r) for r in rows),mapping=mapping,headers=headers,image=_data_url(img_bytes) if img_bytes else '',image_warning=img_warning)
+
 
 def dispatch(path,data):
-    if path=='/api/example': return extracted((ROOT/'example.txt').read_text(encoding='utf-8'),'DEMO_ONLY_AFA41405B.pdf')
+    if path=='/api/image':
+        raw=base64.b64decode(data['image'].split(',')[-1],validate=True)
+        if len(raw)>=5*1024*1024: raise ValueError('Image must be below 5 MB.')
+        with Image.open(io.BytesIO(raw)) as img:
+            if img.format not in ('PNG','JPEG','WEBP') or img.width>2000 or img.width*img.height>4_000_000: raise ValueError('Use PNG/JPG/WebP, width ≤ 2000px, ≤ 4 megapixels.')
+            return {'image':_data_url(_png(_remove_bg(img)))}
     if path=='/api/extract':
         import fitz
         raw=base64.b64decode(data['pdf'],validate=True)
@@ -25,44 +111,53 @@ def dispatch(path,data):
             if len(doc)>100: raise ValueError('Maximum 100 pages per PDF.')
             if doc.needs_pass: raise ValueError('Encrypted PDF is not supported.')
             text='\n'.join(p.get_text('text',sort=True) for p in doc)
-            result=extracted(text,name)
-            rows,mapping=c.pdf_table_specs(doc,text,result['cfg'])
-            if rows:
-                result.update(rows='\n'.join('\t'.join(r) for r in rows),mapping=mapping)
-        return result
-    if path=='/api/parse': return extracted(str(data['text']),str(data.get('filename','')))
-    if path=='/api/convert':
-        cfg={k:str(data['cfg'].get(k,'')) for k in ('lang','cat','construction','series','filename','tolerance','rev','length','width','height','ptype','features')}
-        cfg['asymmetric_source']=bool(data['cfg'].get('asymmetric_source'))
-        cfg['image_names']=[str(x) for x in data.get('images',[])][:50000]
+            return extracted(doc, text, name)
+    if path=='/api/parse':
+        import fitz
+        text=str(data['text'])
+        with fitz.open() as doc:
+            return extracted(doc,text,str(data.get('filename','')))
+    if path=='/api/derive':
+        cfg=dict(data['cfg'])
         rows=c.parse_grid(data['rows']); mapping=data['mapping']
-        if any(k not in c.FIELDS for k in mapping): raise ValueError('Unknown mapping field.')
+        return c.derive_preview(cfg,rows,mapping)
+    if path=='/api/convert':
+        cfg={k:str(data['cfg'].get(k,'')) for k in ('lang','cat','construction','series','filename','tolerance','rev','length','width','height','features','summary_desc','detailed_desc','image_filename')}
+        cfg['asymmetric_source']=bool(data['cfg'].get('asymmetric_source'))
+        if cfg['image_filename'] and cfg['image_filename']!=c.image_filename(cfg['series'],cfg['rev']): raise ValueError('Image filename must match the current series and revision.')
+        rows=c.parse_grid(data['rows']); mapping=data['mapping']
+        errors=c.required_field_errors(cfg)
+        if errors: return dict(errors=errors, records=[], warnings=[])
         records,warnings=c.make_records(cfg,rows,mapping)
-        # Prevent formula execution when CSV opened by spreadsheet software; reject rather than silently mutate catalog data.
         for r in records:
             for v in r:
-                if v.lstrip().startswith(('=','+','-','@','\t','\r')): raise ValueError('Potential spreadsheet formula in output; review source: '+v[:80])
-        return dict(records=records,warnings=warnings)
+                if str(v).lstrip().startswith(('=','+','-','@','\t','\r')): raise ValueError('Potential spreadsheet formula in output; review source: '+str(v)[:80])
+        return dict(records=records,warnings=warnings,errors=[])
+    if path=='/api/zipimages':
+        return {'zip_b64': c.zip_pngs(data.get('items',[]))}
     raise ValueError('Unknown operation')
+
 
 def application(env,start):
     path=env.get('PATH_INFO','/'); method=env.get('REQUEST_METHOD','GET'); status='200 OK'; content_type='application/json; charset=utf-8'
     try:
         if path=='/healthz' and method=='GET':
-            body=b'{"status":"ok"}'
+            body=b'{"status":"ok","version":"3.0"}'
         elif path=='/' and method=='GET':
             content_type='text/html; charset=utf-8'; body=(ROOT/'index.html').read_bytes()
-        elif path=='/api/config' and method=='GET':body=json.dumps(dict(langs=c.LANGS,cats=c.CATS,fields=c.FIELDS,headers=c.HEAD),ensure_ascii=False).encode()
-        elif path in ('/api/example','/api/extract','/api/parse','/api/convert') and method=='POST':
+        elif path=='/api/config' and method=='GET':
+            body=json.dumps(dict(langs=c.LANGS,cats=c.CATS,fields=c.FIELDS,headers=c.HEAD,image_base_url=c.IMAGE_BASE_URL),ensure_ascii=False).encode()
+        elif path in ('/api/image','/api/extract','/api/parse','/api/convert','/api/derive','/api/zipimages') and method=='POST':
             n=int(env.get('CONTENT_LENGTH') or 0)
             if n<0 or n>MAX_REQUEST: raise ValueError('Request too large.')
             if 'application/json' not in env.get('CONTENT_TYPE',''): raise ValueError('JSON required.')
             data=json.loads(env['wsgi.input'].read(n)) if n else {}
             body=json.dumps(dispatch(path,data),ensure_ascii=False).encode()
-        else: status='404 Not Found';body=b'{"error":"Not found"}'
+        else:
+            status='404 Not Found'; body=b'{"error":"Not found"}'
     except Exception as e:
-        status='400 Bad Request';body=json.dumps({'error':str(e)},ensure_ascii=False).encode()
-    start(status,[('Content-Type',content_type),('Content-Length',str(len(body))),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('X-Frame-Options','DENY'),('Referrer-Policy','no-referrer')]);return [body]
+        status='400 Bad Request'; body=json.dumps({'error':str(e)},ensure_ascii=False).encode()
+    start(status,[('Content-Type',content_type),('Content-Length',str(len(body))),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('X-Frame-Options','DENY'),('Referrer-Policy','no-referrer')]); return [body]
 
 if __name__=='__main__':
     import webbrowser, threading
