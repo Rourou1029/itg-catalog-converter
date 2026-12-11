@@ -195,30 +195,31 @@ def header_without_footnote(page, table, col, header):
 
 
 def referenced_dimensions(text, tables, rows, mapping, headers, cfg):
-    """Map A/C only when mechanical cross-references and footprint agree."""
+    """Resolve per-part dimensions from explicit Features and electrical table values.
+
+    Do not depend on mechanical table detection: PDF engines can split or omit it.
+    Only map A/C when both value sets agree with the declared footprint and height.
+    """
     indexes={}
     for i,h in enumerate(headers):
-        m=re.fullmatch(r'(?is)\s*Dim\.?\s*([AC])\s*\(mm\)\s*Max\.?\s*',h)
-        if m: indexes[m.group(1).upper()]=i
+        h=re.sub(r'\s+',' ',h).strip()
+        m=re.fullmatch(r'(?i)Dim\.?\s*([AC])\s*\(\s*mm\s*\)\s*Max\.?',h)
+        if m:
+            key=m.group(1).upper()
+            if key in indexes: return
+            indexes[key]=i
     if set(indexes)!={'A','C'}: return
-    features=extract_features(text)
+    # Only search before the electrical section, not chart labels or pad drawings.
+    features=re.split(r'(?i)\bElectrical\s+Characteristics?\b',text,maxsplit=1)[0]
     f=re.search(r'(?i)foo[td]\s*print\s*[:=]?\s*('+NUM+r')\s*[x×]\s*('+NUM+r'(?:\s*/\s*'+NUM+r')*)\s*mm',features)
     h=re.search(r'(?i)('+NUM+r'(?:\s*/\s*'+NUM+r')*)\s*mm\s*(?:max\.?\s*)?height',features)
     if not f or not h: return
     try:
         length=numeric(f.group(1)); widths={numeric(x) for x in f.group(2).split('/')}; heights={numeric(x) for x in h.group(1).split('/')}
         row_widths={numeric(r[indexes['A']]) for r in rows}; row_heights={numeric(r[indexes['C']]) for r in rows}
-        if row_widths!=widths or row_heights!=heights: return
-        for t in tables:
-            cells=t.extract()
-            if not cells or len(cells[0])!=2 or str(cells[0][0]).strip().lower()!='type': continue
-            mech={str(r[0]).strip():str(r[1]).strip() for r in cells[1:] if len(r)==2}
-            if not all(re.search(r'(?i)see\s+table\s+above',mech.get(k,'')) for k in ('A','C')): continue
-            d=re.fullmatch(r'\s*('+NUM+r')\s*±\s*('+NUM+r')\s*',mech.get('D',''))
-            if not d or numeric(d.group(1))+numeric(d.group(2))!=length: continue
-            mapping[indexes['A']]='dimension_wmm_max'; mapping[indexes['C']]='height_mm_max'
-            cfg.update(length=fmt(length),width=fmt(max(widths)),height=fmt(max(heights)))
-            return
+        if row_widths!=widths or row_heights!=heights or length<=0 or min(widths|heights)<=0: return
+        mapping[indexes['A']]='dimension_wmm_max'; mapping[indexes['C']]='height_mm_max'
+        cfg.update(length=fmt(length),width=fmt(max(widths)),height=fmt(max(heights)))
     except (ValueError,IndexError):
         return
 
@@ -228,7 +229,8 @@ def pdf_table_specs(doc, text, cfg):
     part_re=re.compile(r'[A-Za-z][A-Za-z0-9._/-]*\d[A-Za-z0-9._/-]*')
     series=cfg.get('series','')
     # Try both visual reading order and original PDF content order.
-    sat,rise=current_definitions(text, '\n'.join(p.get_text('text',sort=False) for p in doc))
+    raw_text='\n'.join(p.get_text('text',sort=False) for p in doc)
+    sat,rise=current_definitions(text, raw_text)
     for page in doc:
         page_text=page.get_text()
         if not re.search(r'(?i)Electrical\s+Characteristics?|Mechanical\s+Dimension',page_text):
@@ -247,7 +249,7 @@ def pdf_table_specs(doc, text, cfg):
             width=max(len(r) for r in cells)
             header=[' '.join(row[j] for row in cells[:start] if j < len(row) and row[j]) for j in range(width)]
             if not re.search(r'(?i)part\s*(?:number|no)',header[0]): continue
-            mapping=[PN]; local_tol=''; dcr_tol=''; has_ocl=False
+            mapping=[PN]; local_tol=''; has_ocl=False
             for col,h in enumerate(header[1:],1):
                 clean=header_without_footnote(page,table,col,h)
                 norm=clean.replace('µ','u').replace('μ','u').replace('Ω','Ω').replace('℃','°C').replace('Ԩ','°C')
@@ -261,8 +263,6 @@ def pdf_table_specs(doc, text, cfg):
                 elif re.match(r'(?i)\s*DCR\d*\b',norm):
                     if re.search(r'(?i)m(?:Ω|ohm)',norm): target='DCR (mOhm)'
                     elif re.search(r'(?i)Ω|ohm',norm): target='DCR (Ohm)'
-                    ts=re.findall(r'(?:±|\+\s*/\s*-)\s*('+NUM+r')\s*%',norm)
-                    if len(set(ts))==1 and not asymmetric_source(norm): dcr_tol=ts[0]
                 elif re.match(r'(?i)\s*(?:Isat|Irms)',norm):
                     target,evidence=current_target(norm,sat,rise)
                     header[len(mapping)]=h+' · '+evidence
@@ -275,10 +275,10 @@ def pdf_table_specs(doc, text, cfg):
                     rows.append(rr[:width])
             if not rows: continue
             referenced_dimensions(text,tables,rows,mapping,header,cfg)
+            if not all(k in mapping for k in ('dimension_wmm_max','height_mm_max')):
+                referenced_dimensions(raw_text,tables,rows,mapping,header,cfg)
             rows,mapping,header=split_ocl_tolerance(rows,mapping,header)
             if T in mapping: local_tol=''
-            if dcr_tol:
-                header.append('DCR tol %'); mapping.append('dcr25c_mwtolerance'); rows=[r+[dcr_tol] for r in rows]
             specs.append((rows,mapping,header,local_tol))
     rows=[]; mapping=[]; headers=[]
     if len(specs)==1:

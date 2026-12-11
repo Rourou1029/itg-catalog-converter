@@ -112,4 +112,28 @@ class HeaderAndDimensionTests(unittest.TestCase):
         self.assertEqual(mapping,['dimension_wmm_max','height_mm_max'])
         self.assertEqual(cfg,{'length':'12.8','width':'8.6','height':'10.5'})
 
+class DimensionFallbackTests(unittest.TestCase):
+    def test_dimensions_without_mechanical_table(self):
+        text='Features of SQ10 Series:\n• Food Print 12.80 x 8.60/8.30mm max footprint.\n• Low profile 8.50/10.50mm max height.\n2. Electrical Characteristics'
+        rows=[['8.60','8.50'],['8.30','10.50']]
+        headers=['Dim. A\n(mm)\nMax.','Dim. C\n(mm)\nMax.']
+        mapping=[c.SKIP,c.SKIP];cfg={}
+        c.referenced_dimensions(text,[],rows,mapping,headers,cfg)
+        self.assertEqual(mapping,['dimension_wmm_max','height_mm_max'])
+        self.assertEqual(cfg,{'length':'12.8','width':'8.6','height':'10.5'})
+        bad={};m=[c.SKIP,c.SKIP]
+        c.referenced_dimensions(text,[],[['8.30','8.50']],m,headers,bad)
+        self.assertEqual(m,[c.SKIP,c.SKIP])
+        self.assertFalse(bad)
+    def test_no_synthetic_dcr_column(self):
+        from types import SimpleNamespace as NS
+        header=['ITG Part Number','OCL (uH) ±20%','DCR (mΩ) ±10%']
+        data=[['SQ10A-R33MHF','0.33','1.30']]
+        table=NS(extract=lambda:[header]+data)
+        page=NS(get_text=lambda *a,**k:'Electrical Characteristics',find_tables=lambda:NS(tables=[table]))
+        rows,mapping,headers=c.pdf_table_specs([page],'Electrical Characteristics',{'series':'SQ10'})
+        self.assertEqual(rows,data)
+        self.assertEqual(mapping,[c.PN,'Inductance (uH)','DCR (mOhm)'])
+        self.assertEqual(headers,header)
+
 if __name__=='__main__': unittest.main(verbosity=2)
