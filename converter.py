@@ -91,14 +91,59 @@ def extract_rows(text, series):
     return out
 
 
+def current_definitions(*texts):
+    """Resolve explicit current definitions, per Isat label; never assume defaults."""
+    import unicodedata
+    sat={}; rise=set()
+    label=r'Isat\s*\d*'
+    group=rf'({label}(?:\s*(?:[,;&/、]|and)\s*{label})*)'
+    # Bound each definition to its own note, not the next test condition.
+    end=r'\n\s*\d+\s*[.)]\s*|\b(?:Isat\s*\d*|Irms\s*\d*)\s*[:：]'
+    for text in texts:
+        text=unicodedata.normalize('NFKC',text).replace('Ԩ','°C')
+        sections=re.split(r'(?i)\bNotes?\s*[:：]',text)
+        for section in sections[1:] or sections:
+            for m in re.finditer(rf'(?is)\b{group}\s*[:：]\s*',section):
+                body=re.split(end,section[m.end():m.end()+600],maxsplit=1,flags=re.I)[0]
+                if not re.search(r'(?i)\binductance\b',body): continue
+                drops=re.findall(r'(?i)(?:drop|decreas\w*|reduc\w*|roll[ -]?off)\s*(?:(?:approximately|approx\.?|about|by|of|to)\s*)*(\d+)\s*%',body)
+                drops+=re.findall(r'(?i)(\d+)\s*%\s*(?:inductance\s*)?(?:drop|decreas\w*|reduc\w*|roll[ -]?off)',body)
+                if not drops: continue
+                for k in re.findall(r'(?i)Isat\s*(\d*)',m.group(1)):
+                    sat.setdefault(k,set()).update(int(x) for x in drops if 0<int(x)<100)
+            for m in re.finditer(r'(?is)\bIrms\s*\d*\s*[:：]\s*',section):
+                body=re.split(end,section[m.end():m.end()+600],maxsplit=1,flags=re.I)[0]
+                for v in re.findall(r'(?i)temperature\s+rise\s*(?:(?:of|approximately|approx\.?|about|by|at)\s*)*(\d+)\s*(?:°\s*C|C\b|℃|Ԩ|(?=\s*without\b))',body):
+                    if 0<int(v)<200: rise.add(int(v))
+    return sat,rise
+
+
+def current_target(header,sat,rise):
+    import unicodedata
+    norm=unicodedata.normalize('NFKC',header).replace('Ԩ','°C')
+    m=re.match(r'(?i)\s*Isat\s*(\d*)',norm)
+    if m:
+        # A generic Isat definition may apply, but never override a conflict.
+        vals=sat.get(m.group(1),set()) | sat.get('',set())
+        temp=re.search(r'@\s*(\d+)\s*°?\s*C\b',norm,re.I)
+        if len(vals)==1 and temp:
+            drop=next(iter(vals)); t=temp.group(1)
+            suffix=f'_{t}c_drop_{drop}'
+            matches=[k for k in FIELDS if k.startswith('isat') and k.endswith(suffix)]
+            if t=='25' and drop==40 and 'isat16amps_25drop_40' in FIELDS: matches.append('isat16amps_25drop_40')
+            if len(matches)==1: return matches[0],f'Notes: ΔL {drop}%'
+    elif re.match(r'(?i)\s*Irms',norm) and len(rise)==1:
+        dt=next(iter(rise)); keys=[k for k in (f'irmsamps_dt{dt}c',f'irmsamps_dt{dt}') if k in FIELDS]
+        if len(keys)==1: return keys[0],f'Notes: ΔT {dt}°C'
+    return SKIP,'Notes: verify manually / 請確認定義'
+
+
 def pdf_table_specs(doc, text, cfg):
     specs=[]; mechanics=[]
     part_re=re.compile(r'[A-Za-z][A-Za-z0-9._/-]*\d[A-Za-z0-9._/-]*')
     series=cfg.get('series','')
-    sat_note=re.search(r'(?is)Isat\s*1[^:]{0,120}:\s*DC\s+current.{0,200}?drop\s*(?:approximately\s*by\s*|approximately\s*|by\s*)?(\d+)\s*%',text)
-    drop=int(sat_note.group(1)) if sat_note else None
-    rise=re.search(r'(?is)Irms\s*:\s*DC\s+current.{0,160}?temperature\s+rise\s+of\s*(\d+)',text)
-    dt=int(rise.group(1)) if rise else None
+    # Try both visual reading order and original PDF content order.
+    sat,rise=current_definitions(text, '\n'.join(p.get_text('text',sort=False) for p in doc))
     for page in doc:
         page_text=page.get_text()
         if not re.search(r'(?i)Electrical\s+Characteristics?|Mechanical\s+Dimension',page_text):
@@ -132,15 +177,9 @@ def pdf_table_specs(doc, text, cfg):
                     elif re.search(r'(?i)Ω|ohm',norm): target='DCR (Ohm)'
                     ts=re.findall(r'(?:±|\+\s*/\s*-)\s*('+NUM+r')\s*%',norm)
                     if len(set(ts))==1 and not asymmetric_source(norm): dcr_tol=ts[0]
-                elif re.match(r'(?i)\s*Isat',norm) and drop is not None:
-                    temp=re.search(r'@\s*(\d+)\s*°?\s*C',norm,re.I)
-                    if temp:
-                        suffix=f'_{temp.group(1)}c_drop_{drop}'
-                        matches=[k for k in FIELDS if k.startswith('isat') and k.endswith(suffix)]
-                        if len(matches)==1: target=matches[0]
-                elif re.match(r'(?i)\s*Irms',norm) and dt is not None:
-                    k=f'irmsamps_dt{dt}c'
-                    if k in FIELDS: target=k
+                elif re.match(r'(?i)\s*(?:Isat|Irms)',norm):
+                    target,evidence=current_target(norm,sat,rise)
+                    header[len(mapping)]=h+' · '+evidence
                 mapping.append(target)
             if not has_ocl: continue
             rows=[]

@@ -45,4 +45,34 @@ class ConverterTests(unittest.TestCase):
         import fitz
         with fitz.open() as doc: self.assertFalse(app.extract_product_image(doc)[0])
 
+class CurrentDefinitionTests(unittest.TestCase):
+    NOTES = """Notes:
+4. Isat1,Isat2 & Isat3: DC current that will cause inductance to drop approximately by 20%.
+5. Irms: DC current for an approximate temperature rise of 40°C without core loss, Derating is necessary for AC currents."""
+    HEADERS = ['ITG Part Number','OCL 1 (nH) ± 15%','L @ Isat1 2 (nH) Min.','DCR 3 (mΩ) ± 10%','Isat1 (A) @25℃','Isat2 4 (A) @75°C','Isat3 4 (A) @100°C','Irms 5 (A) @25°C']
+    EXPECTED = ['isat2amps_25c_drop_20','isat4amps_75c_drop_20','isat6amps_100c_drop_20','irmsamps_dt40c']
+    def test_l101423a_notes(self):
+        sat,rise=c.current_definitions(self.NOTES+'\n'+('footer text '*100))
+        self.assertEqual([c.current_target(h,sat,rise)[0] for h in self.HEADERS[4:]],self.EXPECTED)
+    def test_split_notes_and_conditions(self):
+        text=self.NOTES.replace('approximately by 20%.','approximately\nby 20\n%.').replace('temperature rise of 40°C','temperature\n rise of\n 40Ԩ')
+        sat,rise=c.current_definitions(text)
+        self.assertEqual([c.current_target(h,sat,rise)[0] for h in self.HEADERS[4:]],self.EXPECTED)
+    def test_no_guessing_and_conflict(self):
+        sat,rise=c.current_definitions('Features: 20% roll off. Notes: 25°C test condition.')
+        self.assertEqual([c.current_target(h,sat,rise)[0] for h in self.HEADERS[4:]],[c.SKIP]*4)
+        sat,rise=c.current_definitions(self.NOTES,self.NOTES.replace('20%.','30%.').replace('40°C','35°C'))
+        self.assertEqual([c.current_target(h,sat,rise)[0] for h in self.HEADERS[4:]],[c.SKIP]*4)
+    def test_table_mapping_and_rated_current(self):
+        from types import SimpleNamespace
+        rows=[self.HEADERS,['L101423A-100L','100','72','0.170','80','70','66','70'],['L101423A-150L','150','105','0.170','52','45','43','70']]
+        page=SimpleNamespace(get_text=lambda *a,**k: 'Electrical Characteristics\n'+self.NOTES,find_tables=lambda:SimpleNamespace(tables=[SimpleNamespace(extract=lambda:rows)]))
+        cfg={'series':'L101423A','length':'6.50','width':'6.50','height':'10','rev':'B.0','lang':'en','cat':'power-bead','construction':'SMD','filename':'L101423A.pdf','summary_desc':'','detailed_desc':'Features','image_filename':''}
+        vals,mapping,headers=c.pdf_table_specs([page],self.NOTES,cfg)
+        self.assertEqual(mapping[4:8],self.EXPECTED)
+        records,_=c.make_records(cfg,vals,mapping)
+        self.assertEqual([records[1][c.H.index(k)] for k in self.EXPECTED],['80','70','66','70'])
+        self.assertEqual([records[2][c.H.index(k)] for k in self.EXPECTED],['52','45','43','70'])
+        self.assertEqual(records[0][12],'100.0nH-150.0nH, 15%, 0.17mOhm, 70.0A-52.0A Max. SMD Power Bead')
+
 if __name__=='__main__': unittest.main(verbosity=2)

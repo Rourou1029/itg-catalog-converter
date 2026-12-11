@@ -142,7 +142,7 @@ def application(env,start):
     path=env.get('PATH_INFO','/'); method=env.get('REQUEST_METHOD','GET'); status='200 OK'; content_type='application/json; charset=utf-8'
     try:
         if path=='/healthz' and method=='GET':
-            body=b'{"status":"ok","version":"3.0"}'
+            body=b'{"status":"ok","version":"3.0.1"}'
         elif path=='/' and method=='GET':
             content_type='text/html; charset=utf-8'; body=(ROOT/'index.html').read_bytes()
         elif path=='/api/config' and method=='GET':
