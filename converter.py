@@ -423,6 +423,9 @@ def make_records(cfg,grid,mapping):
     base={k:fmt(numeric(cfg[j])) for k,j in [('dimension_lmm_max','length'),('dimension_wmm_max','width'),('height_mm_max','height')] if cfg[j].strip()}
     warnings=[]
     raw_tol=cfg['tolerance'].strip()
+    series_asym = (bool(raw_tol) and asymmetric_source(raw_tol)) or (
+        not raw_tol and bool(cfg.get('asymmetric_source')) and T not in mapping
+    )
     if raw_tol:
         base[T]=tol(raw_tol)
         if not base[T]:warnings.append('Series tolerance is asymmetric or ambiguous; left blank for manual review: '+raw_tol)
@@ -432,6 +435,7 @@ def make_records(cfg,grid,mapping):
     ds=[]; names=set()
     for line in grid:
         data=base.copy()
+        row_asym = series_asym
         for key,value in zip(mapping,line):
             if key==T and value in ('','-','—'):
                 data[T]=''; continue
@@ -444,6 +448,7 @@ def make_records(cfg,grid,mapping):
                 continue
             if key==T:
                 data[key]=tol(value)
+                row_asym = asymmetric_source(value)
                 if not data[key]:warnings.append(f'{line[mapping.index(PN)]}: asymmetric or ambiguous tolerance {value}; left blank for manual review.')
                 continue
             if key.startswith('Inductance ('):
@@ -456,7 +461,7 @@ def make_records(cfg,grid,mapping):
         if not name or name.casefold() in names: raise ValueError('Missing or duplicate part number: '+name)
         names.add(name.casefold())
         missing=[k for k in (L,D) if not data.get(k,'')]
-        if not data.get(T,''): missing.append(T)
+        if not data.get(T,'') and not row_asym: missing.append(T)
         if rating(data) is None: missing.append('Isat @25°C / Irms / rated current')
         if missing: raise ValueError(name+': missing required '+', '.join(missing))
         ds.append(data)

@@ -24,8 +24,21 @@ class ConverterTests(unittest.TestCase):
     def test_asymmetric(self):
         self.assertEqual(c.tol('+30%/-20%'),'')
         self.cfg['tolerance']=''; self.cfg['asymmetric_source']=True
-        with self.assertRaises(ValueError): c.make_records(self.cfg,self.rows,self.mapping)
+        records,warnings=c.make_records(self.cfg,self.rows,self.mapping)
+        self.assertTrue(all(not r[c.H.index(c.T)] for r in records))
+        self.assertTrue(any('separately signed tolerance' in w for w in warnings))
         self.cfg['tolerance']='15';c.make_records(self.cfg,self.rows,self.mapping)
+
+    def test_row_asymmetric_tolerance_and_missing_not_conflated(self):
+        self.cfg.update(tolerance='', asymmetric_source=True)
+        grid=[self.rows[0]+['+30%/-20%'],self.rows[1]+['15']]
+        mapping=self.mapping+[c.T]
+        records,warnings=c.make_records(self.cfg,grid,mapping)
+        self.assertEqual([r[c.H.index(c.T)] for r in records[:3]],['','','15%'])
+        self.assertTrue(any('left blank for manual review' in w for w in warnings))
+        grid[0][-1]=''
+        with self.assertRaisesRegex(ValueError,'missing required '+c.T):
+            c.make_records(self.cfg,grid,mapping)
     def test_cmc(self):
         self.cfg.update(series='EXAMPLE',cat='common-mode-chokes',construction='DIP',tolerance='35',lang='en',image_filename='')
         rows,_=c.make_records(self.cfg,[['EXAMPLE-1','7','6.9','15.5']],[c.PN,'Inductance (mH)','DCR (mOhm)','Current (rated A)'])
