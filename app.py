@@ -25,7 +25,11 @@ def dispatch(path,data):
             if len(doc)>100: raise ValueError('Maximum 100 pages per PDF.')
             if doc.needs_pass: raise ValueError('Encrypted PDF is not supported.')
             text='\n'.join(p.get_text('text',sort=True) for p in doc)
-        return extracted(text,name)
+            result=extracted(text,name)
+            rows,mapping=c.pdf_table_specs(doc,text,result['cfg'])
+            if rows:
+                result.update(rows='\n'.join('\t'.join(r) for r in rows),mapping=mapping)
+        return result
     if path=='/api/parse': return extracted(str(data['text']),str(data.get('filename','')))
     if path=='/api/convert':
         cfg={k:str(data['cfg'].get(k,'')) for k in ('lang','cat','construction','series','filename','tolerance','rev','length','width','height','ptype','features')}

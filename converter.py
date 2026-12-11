@@ -74,6 +74,7 @@ def discover(text):
     rev=re.search(r'(?i)Revision\s+([A-Z0-9]+(?:\.[A-Z0-9]+)?)',text)
     con='SMD' if re.search(r'\bSMD\b',text,re.I) and not re.search(r'\bDIP\b',text,re.I) else 'DIP' if re.search(r'\bDIP\b|through[- ]hole',text,re.I) and not re.search(r'\bSMD\b',text,re.I) else ''
     ft=re.search(r'(?i)foot\s*print\s*[:=]?\s*('+NUM+r')\s*[x×]\s*('+NUM+r')\s*mm',text)
+    if not ft: ft=re.search(r'(?i)('+NUM+r')\s*[x×]\s*('+NUM+r')\s*mm\s*foot\s*print',text)
     ht=re.search(r'(?i)('+NUM+r')\s*mm\s*(?:max\.?\s*)?height',text)
     ts=set(re.findall(r'(?:±|\+/-)\s*('+NUM+r')\s*%',text))
     return dict(series=series,rev=rev.group(1) if rev else '',construction=con,length=ft.group(1) if ft else '',width=ft.group(2) if ft else '',height=ht.group(1) if ht else '',tolerance=next(iter(ts)) if len(ts)==1 and not asymmetric_source(text) else '')
@@ -153,6 +154,11 @@ def make_records(cfg,grid,mapping):
                 data[T]='';continue
             if key==SKIP or value in ('','-','—'):continue
             if key==PN: data[key]=value; continue
+            if key=='dcr25c_mwtolerance':
+                t=tol(value)
+                if t: data[key]=t+'%'
+                else: warnings.append('Ambiguous DCR tolerance; left blank.')
+                continue
             if key==T:
                 data[key]=tol(value)
                 if not data[key]:warnings.append(f'{line[mapping.index(PN)]}: asymmetric or ambiguous tolerance {value}; left blank for manual review.')
@@ -195,3 +201,72 @@ def make_records(cfg,grid,mapping):
 
 def write_csv(path,records):
     with open(path,'w',encoding='utf-8-sig',newline='') as f:csv.writer(f).writerows(HEAD+records)
+
+
+def pdf_table_specs(doc, text, cfg):
+    """Read structured cells, never infer an Isat column from column order alone."""
+    specs=[]; mechanics=[]
+    part_re=re.compile(r'[A-Za-z][A-Za-z0-9._/-]*\d[A-Za-z0-9._/-]*')
+    series=cfg.get('series','')
+    sat_note=re.search(r'(?is)Isat\s*1[^:]{0,120}:\s*DC\s+current.{0,200}?drop\s*(?:approximately\s*by\s*|approximately\s*|by\s*)?(\d+)\s*%',text)
+    drop=int(sat_note.group(1)) if sat_note else None
+    rise=re.search(r'(?is)Irms\s*:\s*DC\s+current.{0,160}?temperature\s+rise\s+of\s*(\d+)',text)
+    dt=int(rise.group(1)) if rise else None
+    for page in doc:
+        # Chart-only pages do not need table extraction.
+        if not re.search(r'(?i)Electrical\s+Characteristics?|Mechanical\s+Dimension',page.get_text()):continue
+        try: tables=page.find_tables().tables
+        except Exception: continue
+        for table in tables:
+            cells=[[str(x or '').strip() for x in row] for row in table.extract()]
+            if not cells:continue
+            if len(cells)>=3 and cells[0][:3]==['A','B','C'] and all(re.fullmatch(r'Max\.?',x,re.I) for x in cells[1][:3]):
+                if all(re.fullmatch(NUM,x) for x in cells[2][:3]): mechanics.append(cells[2][:3])
+            start=next((i for i,row in enumerate(cells) if row and part_re.fullmatch(row[0]) and series and row[0].upper().startswith(series.upper()+'-')),None)
+            if start is None or not start:continue
+            header=[' '.join(row[j] for row in cells[:start] if j<len(row)) for j in range(len(cells[start]))]
+            if not re.search(r'(?i)part\s*(?:number|no)',header[0]):continue
+            mapping=[PN]; local_tol=''; dcr_tol=''; has_ocl=False
+            for h in header[1:]:
+                norm=h.replace('µ','u').replace('μ','u').replace('Ω','Ω').replace('℃','°C').replace('Ԩ','°C')
+                target=SKIP
+                if re.search(r'(?i)\bOCL\b|^\s*Inductance\b',norm) and not re.search(r'(?i)@\s*Isat|@\s*Irms',norm):
+                    u=re.search(r'(?i)\b(nH|uH|mH)\b',norm)
+                    if u:
+                        unit={'nh':'nH','uh':'uH','mh':'mH'}[u.group(1).lower()];target=f'Inductance ({unit})';has_ocl=True
+                        ts=re.findall(r'(?:±|\+\s*/\s*-)\s*('+NUM+r')\s*%',norm)
+                        if len(set(ts))==1 and not asymmetric_source(norm):local_tol=ts[0]
+                elif re.match(r'(?i)\s*DCR\b',norm):
+                    if re.search(r'(?i)m(?:Ω|ohm)',norm):target='DCR (mOhm)'
+                    elif re.search(r'(?i)Ω|ohm',norm):target='DCR (Ohm)'
+                    ts=re.findall(r'(?:±|\+\s*/\s*-)\s*('+NUM+r')\s*%',norm)
+                    if len(set(ts))==1 and not asymmetric_source(norm):dcr_tol=ts[0]
+                elif re.match(r'(?i)\s*Isat',norm) and drop is not None:
+                    temp=re.search(r'@\s*(\d+)\s*°?\s*C',norm,re.I)
+                    if temp:
+                        suffix=f'_{temp.group(1)}c_drop_{drop}'
+                        matches=[k for k in FIELDS if k.startswith('isat') and k.endswith(suffix)]
+                        if len(matches)==1:target=matches[0]
+                elif re.match(r'(?i)\s*Irms',norm) and dt is not None:
+                    k=f'irmsamps_dt{dt}c'
+                    if k in FIELDS:target=k
+                mapping.append(target)
+            if not has_ocl:continue
+            rows=[row for row in cells[start:] if row and len(row)==len(mapping) and part_re.fullmatch(row[0]) and row[0].upper().startswith(series.upper()+'-')]
+            if not rows:continue
+            if dcr_tol:
+                mapping.append('dcr25c_mwtolerance');rows=[row+[dcr_tol] for row in rows]
+            specs.append((rows,mapping,local_tol))
+    # Avoid selecting one of multiple distinct/ambiguous tables automatically.
+    if len(specs)==1:
+        rows,mapping,tolerance=specs[0]
+        cfg['tolerance']=tolerance
+    else:rows,mapping=[],[]
+    # Footprint order is confirmed against mechanical max A/B/C when available.
+    # Without explicit footprint order, A/B orientation requires human review.
+    if len(mechanics)==1 and cfg.get('length') and cfg.get('width'):
+        a,b,h=mechanics[0]
+        try:
+            if sorted(map(numeric,(a,b)))==sorted(map(numeric,(cfg['length'],cfg['width']))):cfg['height']=h
+        except ValueError:pass
+    return rows,mapping
