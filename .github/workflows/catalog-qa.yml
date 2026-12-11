@@ -1,0 +1,26 @@
+name: V3.1 Catalog QA
+on:
+  push:
+    branches: ['qa/v3.1-catalog-validation']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt requests beautifulsoup4
+      - run: python -m unittest -v test_converter
+        continue-on-error: true
+      - run: python qa_catalog.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-qa-results
+          path: qa_results/
+          if-no-files-found: warn
