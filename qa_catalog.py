@@ -112,7 +112,7 @@ for cat,label in c.CATS.items():
                 pdfs.add(v)
             elif cat in urlsplit(v).path.lower().split('/') and v not in visited and not re.search(r'(?i)\.(jpg|png|webp|zip|js|css)$',urlsplit(v).path):
                 pending.append(v)
-    choices=sorted(pdfs);random.Random(SEED+cat).shuffle(choices)
+    choices=sorted(pdfs);random.Random(f'{SEED}:{cat}').shuffle(choices)
     count=0
     for u in choices:
         if count>=TARGET:break
