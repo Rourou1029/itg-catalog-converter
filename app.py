@@ -9,10 +9,11 @@ MAX_REQUEST=60*1024*1024
 
 # A restart invalidates outstanding reviews. Re-extract to get a fresh receipt.
 _REVIEW_KEY=secrets.token_bytes(32)
+UNSUPPORTED_PDF='No supported electrical table could be mapped. 請核對原始 PDF；自動轉換已阻止。'
 
 
 def extraction_receipt(cfg):
-    payload=json.dumps([cfg['filename'],cfg['series'],cfg.get('dimension_review',[]),bool(cfg.get('review_only'))],
+    payload=json.dumps([cfg['filename'],cfg['series'],cfg.get('dimension_review',[]),cfg.get('source_status','ready')],
                        separators=(',',':')).encode()
     tag=hmac.digest(_REVIEW_KEY,payload,'sha256')
     return base64.b64encode(tag+payload).decode('ascii')
@@ -25,10 +26,11 @@ def verified_source_review(cfg):
         tag,payload=raw[:32],raw[32:]
         if not hmac.compare_digest(tag,hmac.digest(_REVIEW_KEY,payload,'sha256')):
             raise ValueError
-        filename,series,dimensions,review_only=json.loads(payload)
+        filename,series,dimensions,source_status=json.loads(payload)
         if filename!=cfg.get('filename') or (series and series!=cfg.get('series')):
             raise ValueError
-        return dimensions,review_only
+        if source_status not in ('ready','review_only','unsupported_pdf'): raise ValueError
+        return dimensions,source_status
     except (TypeError,ValueError):
         raise ValueError(message) from None
 
@@ -122,17 +124,26 @@ def extracted(doc, text, filename):
                 section['raw_header']=section['header']
                 section['header']=' | '.join(columns)
                 section['columns']=columns
-    cfg['review_only']=bool(review['sections'])
-    if len(doc): cfg['source_receipt']=extraction_receipt(cfg)
     if not rows and not review['sections']:
         rows=c.electrical_text_rows(text,cfg['series'])
         mapping=[]; headers=[]
+    source_status='ready'
+    if review['sections']:
+        source_status='review_only'
+    elif len(doc) and not (rows and mapping):
+        source_status='unsupported_pdf'
+    if source_status!='ready':
+        # A percentage elsewhere in a datasheet does not establish OCL tolerance.
+        cfg.update(tolerance='',asymmetric_source=False)
+    cfg['source_status']=source_status
+    cfg['review_only']=source_status!='ready'
+    if len(doc): cfg['source_receipt']=extraction_receipt(cfg)
     preview=c.derive_preview({**cfg,'construction':cfg.get('construction','') or 'SMD','cat':cfg.get('cat','') or 'power-bead'}, rows, mapping) if rows and mapping else {'summary_desc':'','detailed_desc':cfg['features']}
     cfg.update(summary_desc=preview.get('summary_desc',''), detailed_desc=preview.get('detailed_desc',''))
     img_bytes,img_warning=extract_product_image(doc)
     cfg['image_filename']=c.image_filename(cfg['series'],cfg.get('rev',''),ext='png') if cfg.get('series') else ''
     cfg['image_url']=c.image_url(cfg['image_filename'])
-    return dict(cfg=cfg,text=text,electrical_review=review,rows='\n'.join('\t'.join(r) for r in rows),mapping=mapping,headers=headers,image=_data_url(img_bytes) if img_bytes else '',image_warning=img_warning)
+    return dict(cfg=cfg,text=text,errors=[UNSUPPORTED_PDF] if source_status=='unsupported_pdf' else [],electrical_review=review,rows='\n'.join('\t'.join(r) for r in rows),mapping=mapping,headers=headers,image=_data_url(img_bytes) if img_bytes else '',image_warning=img_warning)
 
 
 def dispatch(path,data):
@@ -163,17 +174,19 @@ def dispatch(path,data):
         rows=c.parse_grid(data['rows']); mapping=data['mapping']
         return c.derive_preview(cfg,rows,mapping)
     if path in ('/api/convert','/api/convert-manual'):
-        review_only=bool(data['cfg'].get('review_only'))
+        source_status='review_only' if data['cfg'].get('review_only') else 'ready'
         if path=='/api/convert-manual':
             if data.get('confirm_manual') is not True or data['cfg'].get('source_receipt') or data['cfg'].get('dimension_review'):
                 return dict(errors=['Explicit manual-source confirmation is required.'],records=[],warnings=[])
             dimensions=[]
         else:
             try:
-                dimensions,review_only=verified_source_review(data['cfg'])
+                dimensions,source_status=verified_source_review(data['cfg'])
             except ValueError as error:
                 return dict(errors=[str(error)],records=[],warnings=[])
-        if review_only:
+        if source_status=='unsupported_pdf':
+            return dict(errors=[UNSUPPORTED_PDF],records=[],warnings=[])
+        if source_status=='review_only':
             return dict(errors=['Source electrical fields require confirmed catalog mapping.'],records=[],warnings=[])
         cfg={k:str(data['cfg'].get(k,'')) for k in ('lang','cat','construction','series','filename','tolerance','rev','length','width','height','features','summary_desc','detailed_desc','image_filename')}
         cfg['asymmetric_source']=bool(data['cfg'].get('asymmetric_source'))
