@@ -1,10 +1,36 @@
-import base64, json, re, io
+import base64, json, re, io, hmac, secrets
 from pathlib import Path
 from wsgiref.simple_server import make_server
 from PIL import Image
 import converter as c
 ROOT=Path(__file__).resolve().parent
 MAX_REQUEST=60*1024*1024
+
+
+# A restart invalidates outstanding reviews. Re-extract to get a fresh receipt.
+_REVIEW_KEY=secrets.token_bytes(32)
+
+
+def extraction_receipt(cfg):
+    payload=json.dumps([cfg['filename'],cfg['series'],cfg.get('dimension_review',[])],
+                       separators=(',',':')).encode()
+    tag=hmac.digest(_REVIEW_KEY,payload,'sha256')
+    return base64.b64encode(tag+payload).decode('ascii')
+
+
+def verified_dimensions(cfg):
+    message='Re-extract the original PDF to restore its source review / 請重新擷取原始 PDF。'
+    try:
+        raw=base64.b64decode(cfg.get('source_receipt',''),validate=True)
+        tag,payload=raw[:32],raw[32:]
+        if not hmac.compare_digest(tag,hmac.digest(_REVIEW_KEY,payload,'sha256')):
+            raise ValueError
+        filename,series,dimensions=json.loads(payload)
+        if filename!=cfg.get('filename') or (series and series!=cfg.get('series')):
+            raise ValueError
+        return dimensions
+    except (TypeError,ValueError):
+        raise ValueError(message) from None
 
 
 def _data_url(png_bytes):
@@ -83,6 +109,7 @@ def extracted(doc, text, filename):
     cfg=c.discover(text)
     cfg.update(filename=filename,features=c.extract_features(text),cat='power-bead' if cfg['series'] in ('AFA41405B','FB13A') else '',asymmetric_source=c.asymmetric_source(text))
     rows,mapping,headers=c.pdf_table_specs(doc,text,cfg)
+    if len(doc): cfg['source_receipt']=extraction_receipt(cfg)
     if not rows:
         rows=c.electrical_text_rows(text,cfg['series'])
         mapping=[]; headers=[]
@@ -121,12 +148,21 @@ def dispatch(path,data):
         cfg=dict(data['cfg'])
         rows=c.parse_grid(data['rows']); mapping=data['mapping']
         return c.derive_preview(cfg,rows,mapping)
-    if path=='/api/convert':
+    if path in ('/api/convert','/api/convert-manual'):
+        if path=='/api/convert-manual':
+            if data.get('confirm_manual') is not True or data['cfg'].get('source_receipt') or data['cfg'].get('dimension_review'):
+                return dict(errors=['Explicit manual-source confirmation is required.'],records=[],warnings=[])
+            dimensions=[]
+        else:
+            try:
+                dimensions=verified_dimensions(data['cfg'])
+            except ValueError as error:
+                return dict(errors=[str(error)],records=[],warnings=[])
         cfg={k:str(data['cfg'].get(k,'')) for k in ('lang','cat','construction','series','filename','tolerance','rev','length','width','height','features','summary_desc','detailed_desc','image_filename')}
         cfg['asymmetric_source']=bool(data['cfg'].get('asymmetric_source'))
         if cfg['image_filename'] and cfg['image_filename']!=c.image_filename(cfg['series'],cfg['rev']): raise ValueError('Image filename must match the current series and revision.')
         rows=c.parse_grid(data['rows']); mapping=data['mapping']
-        errors=c.required_field_errors(cfg)
+        errors=c.required_field_errors(cfg)+c.dimension_review_errors(dimensions,rows,mapping)
         if errors: return dict(errors=errors, records=[], warnings=[])
         records,warnings=c.make_records(cfg,rows,mapping)
         for r in records:
@@ -147,7 +183,7 @@ def application(env,start):
             content_type='text/html; charset=utf-8'; body=(ROOT/'index.html').read_bytes()
         elif path=='/api/config' and method=='GET':
             body=json.dumps(dict(langs=c.LANGS,cats=c.CATS,fields=c.FIELDS,headers=c.HEAD,image_base_url=c.IMAGE_BASE_URL),ensure_ascii=False).encode()
-        elif path in ('/api/image','/api/extract','/api/parse','/api/convert','/api/derive','/api/zipimages') and method=='POST':
+        elif path in ('/api/image','/api/extract','/api/parse','/api/convert','/api/convert-manual','/api/derive','/api/zipimages') and method=='POST':
             n=int(env.get('CONTENT_LENGTH') or 0)
             if n<0 or n>MAX_REQUEST: raise ValueError('Request too large.')
             if 'application/json' not in env.get('CONTENT_TYPE',''): raise ValueError('JSON required.')

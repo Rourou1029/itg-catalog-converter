@@ -57,6 +57,8 @@ def discover(text):
     ft=re.search(r'(?i)foot\s*print\s*[:=]?\s*('+NUM+r')\s*[x×]\s*('+NUM+r')\s*mm',text)
     if not ft: ft=re.search(r'(?i)('+NUM+r')\s*[x×]\s*('+NUM+r')\s*mm\s*foot\s*print',text)
     ht=re.search(r'(?i)('+NUM+r')\s*mm\s*(?:max\.?\s*)?height',text)
+    if not ht:
+        ht=re.search(r'(?i)\bmaximum\s+height\s+of\s+('+NUM+r')\s*mm\b',text)
     ts=set(re.findall(r'(?:±|\+/-)\s*('+NUM+r')\s*%',text))
     return dict(series=series,rev=rev.group(1) if rev else '',construction=con,length=ft.group(1) if ft else '',width=ft.group(2) if ft else '',height=ht.group(1) if ht else '',tolerance=next(iter(ts)) if len(ts)==1 and not asymmetric_source(text) else '')
 
@@ -113,7 +115,7 @@ def current_definitions(*texts):
                     sat.setdefault(k,set()).update(int(x) for x in drops if 0<int(x)<100)
             for m in re.finditer(r'(?is)\bIrms\s*\d*\s*[:：]\s*',section):
                 body=re.split(end,section[m.end():m.end()+600],maxsplit=1,flags=re.I)[0]
-                for v in re.findall(r'(?i)temperature\s+rise\s*(?:(?:of|approximately|approx\.?|about|by|at)\s*)*(\d+)\s*(?:°\s*C|C\b|℃|Ԩ|(?=\s*without\b))',body):
+                for v in re.findall(r'(?i)temperature\s+rise\s*(?:\(\s*[Δ△∆]\s*T\s*\)\s*)?(?:(?:of|approximately|approx\.?|about|by|at)\s*)*(\d+)\s*(?:°\s*C|C\b|℃|Ԩ|(?=\s*without\b))',body):
                     if 0<int(v)<200: rise.add(int(v))
     return sat,rise
 
@@ -224,6 +226,58 @@ def referenced_dimensions(text, tables, rows, mapping, headers, cfg):
         return
 
 
+def mechanical_table_references(page, tables):
+    """Identify dimension letters whose mechanical table explicitly refers to the table above."""
+    references=set()
+    if not re.search(r'(?i)Mechanical\s+Dimensions?', page.get_text()):
+        return references
+    words=page.get_text('words')
+    for table in tables:
+        cells=table.extract()
+        for row_index,row in enumerate(cells):
+            for col,value in enumerate(row):
+                if not re.fullmatch(r'(?i)See\s+table\s+above',value or '') or row_index<1:
+                    continue
+                if not re.fullmatch(r'(?i)Max\.?',cells[row_index-1][col] or ''):
+                    continue
+                if row_index>=2:
+                    label=(cells[row_index-2][col] or '').strip()
+                else:
+                    # Some PDFs put the header immediately outside the table border.
+                    box=table.rows[0].cells[col]
+                    if not box: continue
+                    x0,y0,x1,_=box
+                    labels=[w[4] for w in words if x0<(w[0]+w[2])/2<x1 and 0<=y0-w[3]<=4]
+                    label=labels[0] if len(labels)==1 else ''
+                if re.fullmatch(r'[A-Z]\d*',label):
+                    references.add(label)
+    return references
+
+
+def dimension_review_errors(review, rows, mapping):
+    if not review: return []
+    if mapping.count(PN)!=1: return ['Confirm one part number column for dimension review.']
+    pn_col=mapping.index(PN)
+    for entry in review:
+        col=entry['column']
+        message='Confirm Dim. '+entry['axis']+' against the mechanical drawing and map each part to its catalog dimension.'
+        if col>=len(mapping) or mapping[col] not in ('height_mm_max','dimension_lmm_max','dimension_wmm_max') or mapping.count(mapping[col])!=1:
+            return [message]
+        expected=entry['parts']
+        if len(rows)!=len(expected): return [message]
+        matched=set()
+        for row in rows:
+            if max(col,pn_col)>=len(row): return [message]
+            pn=row[pn_col]
+            if pn in matched or pn not in expected: return [message]
+            try:
+                if numeric(row[col])!=numeric(expected[pn]) or numeric(row[col])<=0: return [message]
+            except ValueError:
+                return [message]
+            matched.add(pn)
+    return []
+
+
 def pdf_table_specs(doc, text, cfg):
     specs=[]; mechanics=[]
     part_re=re.compile(r'[A-Za-z][A-Za-z0-9._/-]*\d[A-Za-z0-9._/-]*')
@@ -239,6 +293,7 @@ def pdf_table_specs(doc, text, cfg):
             tables=page.find_tables().tables
         except Exception:
             tables=[]
+        references=mechanical_table_references(page,tables)
         for table in tables:
             cells=[[str(x or '').strip() for x in row] for row in table.extract()]
             if not cells: continue
@@ -279,10 +334,19 @@ def pdf_table_specs(doc, text, cfg):
                 referenced_dimensions(raw_text,tables,rows,mapping,header,cfg)
             rows,mapping,header=split_ocl_tolerance(rows,mapping,header)
             if T in mapping: local_tol=''
-            specs.append((rows,mapping,header,local_tol))
+            review=[]
+            for col,label in enumerate(header):
+                axis=re.fullmatch(r'(?i)Dim\.?\s*([A-Z]\d*)\s*\(mm\)\s*Max\.?',label)
+                if not axis or axis[1].upper() not in references or mapping[col]!=SKIP: continue
+                parts={row[0]:row[col] for row in rows}
+                if len(set(parts.values()))>1:
+                    review.append(dict(column=col,axis=axis[1].upper(),parts=parts))
+                    header[col]+=' · Referenced dimension: confirm axis / 請依機構圖核對逐料號尺寸'
+            specs.append((rows,mapping,header,local_tol,review))
     rows=[]; mapping=[]; headers=[]
     if len(specs)==1:
-        rows,mapping,headers,local_tol=specs[0]
+        rows,mapping,headers,local_tol,review=specs[0]
+        if review: cfg['dimension_review']=review
         cfg['tolerance']=local_tol
     elif specs:
         # Multiple electrical tables require manual selection.

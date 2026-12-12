@@ -10,7 +10,7 @@ import app
 import fitz
 from PIL import Image
 ROOT='https://www.itg-electronics.com/'
-OUT=Path('qa_results'); OUT.mkdir(exist_ok=True)
+OUT=Path('qa_results')
 SEED=20261211; TARGET=12
 session=requests.Session();session.headers['User-Agent']='ITG-Catalog-Validation/3.1 (public datasheet QA)'
 errors=[]; cache={}; results=[]; seen_hash=set()
@@ -46,6 +46,9 @@ def links(u):
             v=urljoin(u,a['href']);p=urlsplit(v);v=urlunsplit((p.scheme,p.netloc,p.path,p.query,''))
             if allowed(v):out.append((v,' '.join(a.stripped_strings)))
         return out
+    except requests.HTTPError as e:
+        if e.response.status_code in (401,403,429): raise
+        errors.append({'url':u,'error':str(e)});return []
     except Exception as e:
         errors.append({'url':u,'error':str(e)});return []
 def category_seeds(cat,label,home):
@@ -93,14 +96,33 @@ def audit(raw,url,cat):
     except Exception as e:row['issues'].append(type(e).__name__+': '+str(e)[:500])
     return row
 def save(summary):
-    (OUT/'results.json').write_text(json.dumps({'seed':SEED,'target_per_category':TARGET,'categories':summary,'results':results,'errors':errors,'release_gate':'BLOCKED: independent source-value/image review not completed'},ensure_ascii=False,indent=2),encoding='utf-8')
+    (OUT/'results.json.tmp').write_text(json.dumps({'seed':SEED,'target_per_category':TARGET,'categories':summary,'results':results,'errors':errors,'release_gate':'BLOCKED: independent source-value/image review not completed'},ensure_ascii=False,indent=2),encoding='utf-8')
+    (OUT/'results.json.tmp').replace(OUT/'results.json')
     fields=['category','url','series','status','parts','source_parts','columns','output_rows','image','issues','verification','sha256']
     with (OUT/'results.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');w.writeheader()
         for row in results:w.writerow({**row,'issues':' | '.join(row['issues'])})
-home=links(ROOT)+links(urljoin(ROOT,'en'))
-summary={}
-for cat,label in c.CATS.items():
+def run_category(cat):
+    global OUT
+    errors.clear(); results.clear(); cache.clear(); seen_hash.clear()
+    OUT=Path('qa_results')/cat
+    OUT.mkdir(parents=True,exist_ok=True)
+    state={'state':'running','tested':0,'target':TARGET,'coverage_complete':False}
+    summary={cat:state}
+    save(summary)
+    try:
+        sample(cat,state,summary)
+    except Exception as exc:
+        state['state']='failed'
+        errors.append({'category':cat,'error':str(exc)})
+        raise
+    finally:
+        save(summary)
+
+
+def sample(cat,state,summary):
+    home=links(ROOT)+links(urljoin(ROOT,'en'))
+    label=c.CATS[cat]
     seeds=category_seeds(cat,label,home); pending=deque(seeds); visited=set();pdfs=set()
     # bounded, category-local discovery; no guessed URLs, no login, no API mutation.
     while pending and len(visited)<100:
@@ -113,6 +135,8 @@ for cat,label in c.CATS.items():
             elif cat in urlsplit(v).path.lower().split('/') and v not in visited and not re.search(r'(?i)\.(jpg|png|webp|zip|js|css)$',urlsplit(v).path):
                 pending.append(v)
     choices=sorted(pdfs);random.Random(f'{SEED}:{cat}').shuffle(choices)
+    state.update(seeds=seeds,pages_visited=len(visited),pdf_links_found=len(pdfs))
+    save(summary)
     count=0
     for u in choices:
         if count>=TARGET:break
@@ -122,7 +146,19 @@ for cat,label in c.CATS.items():
             r=audit(raw,u,cat)
             if r:
                 results.append(r);count+=1
-        except Exception as e:errors.append({'url':u,'category':cat,'error':str(e)})
-    summary[cat]={'seeds':seeds,'pages_visited':len(visited),'pdf_links_found':len(pdfs),'tested':count,'target':TARGET,'coverage_complete':False}
-    print(cat,summary[cat],flush=True);save(summary)
-print('Tested',len(results),'files; no production deployment. Independent verification pending.',flush=True)
+        except requests.HTTPError as exc:
+            if exc.response.status_code in (401,403,429): raise
+            errors.append({'url':u,'category':cat,'error':str(exc)})
+        except Exception as exc:
+            errors.append({'url':u,'category':cat,'error':str(exc)})
+        state['tested']=count
+        save(summary)
+    state['state']='finished' if count and not errors and not pending else 'incomplete'
+    print(cat,state,flush=True)
+
+
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--category',required=True,choices=tuple(c.CATS))
+    run_category(parser.parse_args().category)

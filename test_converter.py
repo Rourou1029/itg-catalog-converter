@@ -11,6 +11,20 @@ class ConverterTests(unittest.TestCase):
         self.cfg.update(lang='all',cat='power-bead',filename='AFA41405B.pdf',features='Example features',detailed_desc='Example features',summary_desc='',image_filename=c.image_filename('AFA41405B','B.0'))
         self.rows=c.extract_rows(text,self.cfg['series'])
         self.mapping=[c.PN,'Inductance (nH)',c.SKIP,'DCR (mOhm)','isat2amps_25c_drop_20','isat4amps_75c_drop_20','isat6amps_100c_drop_20','irmsamps_dt40c']
+    def test_maximum_height_prose(self):
+        self.assertEqual(c.discover('with a maximum height of 26.0 mm.')['height'], '26.0')
+        self.assertEqual(c.discover('with a nominal height of 26.0 mm.')['height'], '')
+
+    def test_temperature_rise_symbol_in_irms_note(self):
+        for symbol in ('Δ', '△', '∆'):
+            note=f'Notes: Irms: approximate temperature rise ({symbol}T) of 40℃ (Ta=25ºC).'
+            sat,rise=c.current_definitions(note)
+            self.assertEqual(rise,{40})
+            self.assertEqual(c.current_target('Irms (A)',sat,rise)[0],'irmsamps_dt40c')
+            _,conflict=c.current_definitions(note,'Notes: Irms: temperature rise of 20℃.')
+            self.assertEqual(c.current_target('Irms (A)',sat,conflict)[0],c.SKIP)
+        self.assertEqual(c.current_definitions('Notes: Irms: temperature rise (Ta) of 25℃.')[1],set())
+
     def test_languages_and_description(self):
         rows,w=c.make_records(self.cfg,self.rows,self.mapping)
         self.assertEqual(len(rows),60)

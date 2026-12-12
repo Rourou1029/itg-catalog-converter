@@ -6,20 +6,73 @@ on:
 permissions:
   contents: read
 jobs:
-  audit:
+  manifest:
+    runs-on: ubuntu-latest
+    outputs:
+      categories: ${{ steps.list.outputs.categories }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "categories=$(python qa_rollup.py --manifest)" >> "$GITHUB_OUTPUT"
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt Pillow==11.3.0 waitress==3.0.2
+      - run: python -m unittest discover -v
+  diagnostic:
+    name: diagnostic-${{ matrix.category }}
+    needs: manifest
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        category: ${{ fromJSON(needs.manifest.outputs.categories) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt requests beautifulsoup4
-      - run: python -m unittest -v test_converter
-      - run: python qa_catalog.py
+      - name: Sample public category
+        timeout-minutes: 20
+        env:
+          CATEGORY: ${{ matrix.category }}
+        run: python qa_catalog.py --category "$CATEGORY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: catalog-qa-results
-          path: qa_results/
+          name: catalog-${{ matrix.category }}
+          path: qa_results/${{ matrix.category }}/
           if-no-files-found: warn
+  rollup:
+    needs: [manifest, regression, diagnostic]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: catalog-*
+          path: artifacts
+      - name: Read category job conclusions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | {name,conclusion}' | jq -s . > jobs.json
+      - if: always()
+        run: python qa_rollup.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostic-rollup
+          path: rollup.json
