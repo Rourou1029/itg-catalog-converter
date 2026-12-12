@@ -26,6 +26,7 @@
     <div style="grid-column:span 3"><label>Detailed Description 詳細說明</label><textarea id="detailed_desc" rows="4"></textarea></div>
   </div>
   <p class="muted">必填欄位未填會標紅且無法送出。非對稱 tolerance 需人工填寫。</p>
+  <div id="electricalReview" class="scroll" hidden></div>
   <h3>Electrical table mapping · 電氣表格欄位對應</h3>
   <div class="two">
     <div>
@@ -49,9 +50,11 @@
       <label>Product image preview · 產品圖片預覽</label>
       <div class="canvasframe"><canvas id="canvas" width="400" height="300"></canvas></div>
       <div class="bar"><span class="pill" id="imgname">No image</span></div>
-      <label>Scale 縮放</label><input id="scale" type="range" min="60" max="140" value="100">
+      <label>整批縮放（px/mm；加入批次後固定）</label><input id="scale" type="number" min="0.01" step="any" value="4">
+      <label for="spanMm">已核對的影像水平跨度（mm，含引腳）</label><input id="spanMm" type="number" min="0.01" step="any">
+      <div id="scaleHint" aria-live="polite"></div>
       <div class="bar"><button id="reextract">重新擷取</button><span id="imgwarn" class="muted"></span></div>
-      <div class="muted">輸出：PNG 400 × 300。尺寸基準 16px/mm（近似投影；超出畫布會縮小）。</div>
+      <div class="muted">透明 PNG 400 × 300。請使用相同視角，依規格圖核對左右可見邊界；估算投影僅供預覽。</div>
     </div>
     <div style="flex:1;min-width:300px">
       <div id="warnings"></div>
@@ -80,19 +83,44 @@ function syncSeries(){ $('sub').value=slug($('series').value) }
 function fileBaseName(path){ return String(path||'').split(/[\\/]/).pop() }
 function invalidate(){ pending=null; $('add').disabled=true; $('addnext').disabled=true; dirty=true; $('rowcount').textContent='Submit required / 需重新送出'; $('preview').replaceChildren(); $('warnings').textContent='' }
 function setup(){
-  for(let [id,label] of fields){let d=node('div'); d.append(node('label',label)); let el=node(['lang','cat','construction'].includes(id)?'select':'input'); el.id=id; if(id==='lang') opts(el,[['all','All 全選'],...config.langs.map(x=>[x,x])]); if(id==='cat') opts(el,[['','Choose 選擇'],...Object.entries(config.cats).map(([k,v])=>[k,v+' · '+k])]); if(id==='construction') opts(el,[['','Choose 選擇'],['SMD','SMD'],['DIP','DIP']]); if(id==='sub'||id==='image_filename') el.readOnly=true; d.append(el); $('settings').append(d); el.addEventListener('input',()=>{ if(id==='series') syncSeries(); if(['series','rev'].includes(id)) syncImageName(); if(['cat','construction','tolerance'].includes(id)){summaryEdited=false;refreshDerived();} if(['length','width','height'].includes(id)) renderCanvas(); invalidate(); validateRequired(false);}) }
+  for(let [id,label] of fields){let d=node('div'); d.append(node('label',label)); let el=node(['lang','cat','construction'].includes(id)?'select':'input'); el.id=id; if(id==='lang') opts(el,[['all','All 全選'],...config.langs.map(x=>[x,x])]); if(id==='cat') opts(el,[['','Choose 選擇'],...Object.entries(config.cats).map(([k,v])=>[k,v+' · '+k])]); if(id==='construction') opts(el,[['','Choose 選擇'],['SMD','SMD'],['DIP','DIP']]); if(id==='sub'||id==='image_filename') el.readOnly=true; d.append(el); $('settings').append(d); el.addEventListener('input',()=>{ if(id==='series') syncSeries(); if(['series','rev'].includes(id)) syncImageName(); if(['cat','construction','tolerance'].includes(id)){summaryEdited=false;refreshDerived();} if(['length','width','height'].includes(id)){ $('spanMm').value=''; renderCanvas(); } invalidate(); validateRequired(false);}) }
   for(let id of ['source','rows','summary_desc','detailed_desc']) $(id).addEventListener('input',()=>{if(id==='summary_desc'){summaryEdited=true;deriveID++;}invalidate();validateRequired(false);if(id==='rows'){summaryEdited=false;refreshDerived()}})
-  $('scale').addEventListener('input',()=>{invalidate();renderCanvas()})
+  for(const id of ['scale','spanMm']) $(id).addEventListener('input',()=>{invalidate();renderCanvas()})
   status('Ready · 請選擇 PDF')
 }
 async function api(path,data){ let r=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); let j=await r.json(); if(!r.ok) throw Error(j.error||r.status); return j }
 function canDiscard(){ return !dirty || confirm('Discard current edits? 放棄目前未加入批次的修改？') }
-function clearCurrent(keepQueue=true){ deriveID++;current=null; pending=null; dirty=false; summaryEdited=false; sourceImage=''; origImage=''; headerHints=[]; $('source').value=''; $('rows').value=''; $('summary_desc').value=''; $('detailed_desc').value=''; $('mapping').replaceChildren(); $('preview').replaceChildren(); $('warnings').textContent=''; $('imgwarn').textContent=''; $('imgname').textContent='No image'; $('rowcount').textContent=''; $('replaceImage').value=''; $('scale').value=100; renderCanvas(); if(!keepQueue){queue=[]; $('pdfs').value=''; $('queue').textContent='';} for(let [id] of fields){ if(id==='lang') $('lang').value='all'; else if(id==='sub') $('sub').value=''; else $(id).value=''; invalid($(id),false) } }
-function loadExtracted(j){ clearCurrent(true); current=j; const cfg=j.cfg||{}; for(let [id] of fields){ if(id==='sub') continue; if($(id)) $(id).value=cfg[id]||'' } if(!$('lang').value) $('lang').value='all'; syncSeries(); $('source').value=j.text||''; $('rows').value=j.rows||''; $('summary_desc').value=cfg.summary_desc||''; $('detailed_desc').value=cfg.detailed_desc||cfg.features||''; origImage=j.image||''; sourceImage=origImage; $('imgwarn').textContent=j.image_warning||''; syncImageName(); headerHints=j.headers||[]; buildMapping(j.mapping||[]); renderCanvas(); dirty=true; status((cfg.filename||'PDF')+' · 已自動帶入 02 與 03，請確認後送出'); validateRequired(false); window.scrollTo({top:0,behavior:'smooth'}) }
+function showElectricalReview(review){
+  const sections=review?.sections||[];
+  const panel=$('electricalReview');
+  panel.replaceChildren();
+  panel.hidden=!sections.length;
+  if(!sections.length)return;
+  panel.append(node('p','原始電氣表格待核對，欄位定義尚未確認，無法送出。'));
+  for(const section of sections){
+    panel.append(node('p',section.page?'Page '+section.page:'Source text'));
+    if(!section.columns){
+      panel.append(node('pre',[section.header,...section.rows].join('\n')));
+      continue;
+    }
+    const table=node('table'), heading=node('tr');
+    for(const title of section.columns)heading.append(node('th',title));
+    table.append(heading);
+    for(const line of section.rows){
+      const row=node('tr');
+      for(const value of line.split(/\s+/))row.append(node('td',value));
+      table.append(row);
+    }
+    panel.append(table);
+  }
+  for(const issue of review.issues||[])panel.append(node('p',issue));
+}
+function clearCurrent(keepQueue=true){ showElectricalReview(null);deriveID++;current=null; pending=null; dirty=false; summaryEdited=false; sourceImage=''; origImage=''; headerHints=[]; $('source').value=''; $('rows').value=''; $('summary_desc').value=''; $('detailed_desc').value=''; $('mapping').replaceChildren(); $('preview').replaceChildren(); $('warnings').textContent=''; $('imgwarn').textContent=''; $('imgname').textContent='No image'; $('rowcount').textContent=''; $('replaceImage').value=''; $('spanMm').value=''; renderCanvas(); if(!keepQueue){queue=[]; $('pdfs').value=''; $('queue').textContent='';} for(let [id] of fields){ if(id==='lang') $('lang').value='all'; else if(id==='sub') $('sub').value=''; else $(id).value=''; invalid($(id),false) } }
+function loadExtracted(j){ clearCurrent(true); current=j; showElectricalReview(j.electrical_review); const cfg=j.cfg||{}; for(let [id] of fields){ if(id==='sub') continue; if($(id)) $(id).value=cfg[id]||'' } if(!$('lang').value) $('lang').value='all'; syncSeries(); $('source').value=j.text||''; $('rows').value=j.rows||''; $('summary_desc').value=cfg.summary_desc||''; $('detailed_desc').value=cfg.detailed_desc||cfg.features||''; origImage=j.image||''; sourceImage=origImage; $('imgwarn').textContent=j.image_warning||''; syncImageName(); headerHints=j.headers||[]; buildMapping(j.mapping||[]); renderCanvas(); dirty=true; status((cfg.filename||'PDF')+' · 已自動帶入 02 與 03，請確認後送出'); validateRequired(false); window.scrollTo({top:0,behavior:'smooth'}) }
 function sourceRows(){ return $('rows').value.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.includes('\t')?l.split('\t'):l.trim().split(/\s+/)) }
 function buildMapping(defaults=[]){ const rows=sourceRows(); const n=Math.max(0,...rows.map(r=>r.length)); $('mapping').replaceChildren(); for(let i=0;i<n;i++){ let d=node('div'); let label=headerHints[i]||('Column '+(i+1)); d.append(node('label',label)); let s=node('select'); opts(s,config.fields.map(f=>[f,f])); s.value=defaults[i] || (i===0?'Part Number':'(ignore)'); const mark=()=>{const unresolved=(/^\s*(Isat|Irms)/i.test(label)||label.includes('Referenced dimension:'))&&s.value==='(ignore)';invalid(s,unresolved);s.title=unresolved?'Current definition not confirmed / 請確認電流定義':''};mark();s.onchange=()=>{mark();invalidate();summaryEdited=false;refreshDerived().catch(e=>status(e.message))}; d.append(s); $('mapping').append(d)} }
 async function refreshDerived(){ const id=++deriveID;const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!sourceRows().length || !mapping.length) return; const cfg=collectCfg(); try{ let j=await api('/api/derive',{cfg,rows:$('rows').value,mapping});if(id!==deriveID)return;if(!summaryEdited)$('summary_desc').value=j.summary_desc||'';if(!$('detailed_desc').value)$('detailed_desc').value=j.detailed_desc||'';validateRequired(false); }catch(e){if(id===deriveID)status('Description / 簡述：'+e.message); } }
-function collectCfg(){ let cfg={}; for(let [id] of fields) cfg[id]=$(id).value; cfg.summary_desc=$('summary_desc').value.trim(); cfg.detailed_desc=$('detailed_desc').value.trim(); cfg.asymmetric_source=!!(current&&current.cfg&&current.cfg.asymmetric_source); cfg.source_receipt=current?.cfg?.source_receipt; cfg.dimension_review=current?.cfg?.dimension_review||[]; cfg.features=current?.cfg?.features||''; return cfg }
+function collectCfg(){ let cfg={review_only:!!current?.cfg?.review_only}; for(let [id] of fields) cfg[id]=$(id).value; cfg.summary_desc=$('summary_desc').value.trim(); cfg.detailed_desc=$('detailed_desc').value.trim(); cfg.asymmetric_source=!!(current&&current.cfg&&current.cfg.asymmetric_source); cfg.source_receipt=current?.cfg?.source_receipt; cfg.dimension_review=current?.cfg?.dimension_review||[]; cfg.features=current?.cfg?.features||''; return cfg }
 function validateRequired(showMessage=true){ const cfg=collectCfg(); const req=['lang','cat','construction','series','filename','length','width','height','rev','summary_desc','detailed_desc']; let ok=true; req.forEach(id=>{ let el=$(id); let bad=!String(cfg[id]||'').trim() || (['length','width','height'].includes(id)&&!(Number(cfg[id])>0)); invalid(el,bad); if(bad) ok=false }); let tolBad=!/^\s*\d+(?:\.\d+)?\s*%?\s*$/.test(cfg.tolerance) && !(!cfg.tolerance && (cfg.asymmetric_source || [...$('mapping').querySelectorAll('select')].some(s=>s.value==='inductance_tolerance'))); invalid($('tolerance'),tolBad); if(tolBad) ok=false; if(!sourceImage){if(showMessage)status('請先補上產品圖片');ok=false} if(showMessage && !ok) status('請先補齊必填欄位（紅框）及產品圖片'); return ok }
 function readData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
 function syncImageName(){let rev=$('rev').value.trim().replaceAll('.','_'),ser=$('series').value.trim();let d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let part=t=>d.find(x=>x.type===t).value;let name=sourceImage&&/^[A-Za-z0-9_-]+$/.test(ser)&&/^[A-Za-z0-9_-]+$/.test(rev)?`${ser}_Series_REV_${rev}_${part('year')}${part('month')}${part('day')}.png`:'';$('image_filename').value=name;$('imgname').textContent=name||'No image'}
@@ -104,15 +132,65 @@ $('next').onclick=selectNext;
 $('convert').onclick=()=>convertCurrent().catch(e=>status('Error / 錯誤：'+e.message));
 $('parse').onclick=()=>{if(activeFile&&canDiscard())runExtract(activeFile).catch(e=>status(e.message));else status('請先匯入 PDF')};
 $('makemap').onclick=()=>{const old=[...$('mapping').querySelectorAll('select')].map(s=>s.value);buildMapping(old);invalidate();summaryEdited=false;refreshDerived()};
-$('replaceImage').onchange=async()=>{let f=$('replaceImage').files[0];if(!f)return;try{if(f.size>=5*1024*1024)throw Error('Image must be below 5MB');const j=await api('/api/image',{image:await readData(f)});sourceImage=j.image;syncImageName();$('imgwarn').textContent='使用手動上傳圖片';invalidate();await renderCanvas()}catch(e){status(e.message)}};
-$('clearImage').onclick=()=>{ $('replaceImage').value=''; sourceImage=origImage;syncImageName();invalidate();renderCanvas() };
-$('reextract').onclick=()=>{sourceImage=origImage;$('replaceImage').value='';syncImageName();invalidate();renderCanvas();$('imgwarn').textContent=current?.image_warning||''};
-function renderCanvas(){const cv=$('canvas'),ctx=cv.getContext('2d'),id=++renderID;ctx.clearRect(0,0,400,300);if(!sourceImage)return Promise.resolve('');return new Promise((res,rej)=>{let img=new Image();img.onload=()=>{if(id!==renderID){res('');return}const l=Number($('length').value),w=Number($('width').value),h=Number($('height').value),manual=Number($('scale').value||100)/100;const dims=l>0&&w>0&&h>0;let bw=dims?(l+.55*w)*16*manual:312,bh=dims?(h+.45*w)*16*manual:216;const fit=Math.min(bw/img.width,bh/img.height,380/img.width,280/img.height);const iw=img.width*fit,ih=img.height*fit;ctx.clearRect(0,0,400,300);ctx.drawImage(img,(400-iw)/2,(300-ih)/2,iw,ih);res(cv.toDataURL('image/png'))};img.onerror=rej;img.src=sourceImage})}
-async function submitReview(){ try{ if(!summaryEdited)await refreshDerived();if(!validateRequired(true)) return; invalidate(); const cfg=collectCfg(); const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!cfg.image_filename)throw Error('Invalid series/revision for image filename');const rendered=await renderCanvas();if(!rendered)throw Error('No product image');let manual=!activeFile&&!current;
+$('replaceImage').onchange=async()=>{
+  const input=$('replaceImage'), file=input.files[0];
+  if(!file)return;
+  sourceImage=''; $('spanMm').value=''; invalidate(); syncImageName(); renderCanvas();
+  $('imgwarn').textContent='正在檢查替換圖片。';
+  try{
+    if(file.size>=5*1024*1024)throw Error('Image must be below 5MB');
+    const result=await api('/api/image',{image:await readData(file)});
+    if(input.files[0]!==file)return;
+    sourceImage=result.image;syncImageName();
+    $('imgwarn').textContent='使用手動上傳圖片';await renderCanvas();
+  }catch(error){
+    if(input.files[0]!==file)return;
+    $('imgwarn').textContent='請手動替換圖片：'+error.message;
+    status($('imgwarn').textContent);
+  }
+};
+$('clearImage').onclick=()=>{ $('replaceImage').value=''; $('imgwarn').textContent=current?.image_warning||''; sourceImage=origImage;$('spanMm').value='';syncImageName();invalidate();renderCanvas() };
+$('reextract').onclick=()=>{sourceImage=origImage;$('spanMm').value='';$('replaceImage').value='';syncImageName();invalidate();renderCanvas();$('imgwarn').textContent=current?.image_warning||''};
+async function renderCanvas(){
+  const canvas=$('canvas'), ctx=canvas.getContext('2d'), id=++renderID;
+  const hint=$('scaleHint');
+  ctx.clearRect(0,0,400,300);
+  hint.textContent='';
+  if(!sourceImage)return '';
+  const image=new Image();
+  image.src=sourceImage;
+  try{await image.decode()}catch{if(id===renderID)hint.textContent='無法讀取產品圖。';return ''}
+  if(id!==renderID)return '';
+  const dimensions=['length','width','height'].map(key=>Number($(key).value));
+  const scale=Number($('scale').value), confirmed=Number($('spanMm').value);
+  if(!dimensions.every(value=>Number.isFinite(value)&&value>0)||!Number.isFinite(scale)||scale<=0){
+    hint.textContent='請確認長、寬、高及整批 px/mm。';return '';
+  }
+  // Both axes use one image scale. The estimated span assumes the existing oblique view.
+  const [length,width]=dimensions, estimate=length+0.55*width;
+  const calibrated=Number.isFinite(confirmed)&&confirmed>0;
+  const drawWidth=(calibrated?confirmed:estimate)*scale;
+  const drawHeight=drawWidth*image.naturalHeight/image.naturalWidth;
+  if(drawWidth<1||drawHeight<1||drawWidth>380||drawHeight>280){
+    hint.textContent='此比例超出可用 380 × 280 px 或小於一像素。請核對跨度或調整整批比例；已有系列時須重新建立批次。';return '';
+  }
+  ctx.drawImage(image,(400-drawWidth)/2,(300-drawHeight)/2,drawWidth,drawHeight);
+  const pixels=ctx.getImageData(0,0,400,300).data;
+  if(!pixels.some((value,index)=>index%4===3&&value>0)){
+    hint.textContent='圖片沒有可見像素，請手動替換。';return '';
+  }
+  if(!calibrated){
+    hint.textContent='僅供預覽：假設投影寬 L + 0.55W = '+estimate.toFixed(2)+' mm。請核對圖中水平跨度再送出。';
+    return '';
+  }
+  hint.textContent=scale+' px/mm · '+confirmed+' mm';
+  return canvas.toDataURL('image/png');
+}
+async function submitReview(){ try{ if(current?.cfg?.review_only){invalidate();status("電氣表格僅供核對，尚無已確認的欄位對應");return;} if(!summaryEdited)await refreshDerived();if(!validateRequired(true)) return; invalidate(); const cfg=collectCfg(); const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!cfg.image_filename)throw Error('Invalid series/revision for image filename');const rendered=await renderCanvas();if(!rendered)throw Error($('scaleHint').textContent||'No product image');const submittedRender=renderID;let manual=!activeFile&&!current;
 if(manual&&!confirm('這是完全手動輸入的資料，且我已核對每個料號的尺寸。確認送出？'))return;
-let j=await api(manual?'/api/convert-manual':'/api/convert',{cfg,rows:$('rows').value,mapping,confirm_manual:manual}); if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('請先修正必填欄位'); return; } pending={records:j.records,cfg,scale:Number($('scale').value||100),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? ['Tolerance is asymmetric and currently blank; please verify manually.'] : [])].join('\n'); const t=$('preview'); t.replaceChildren(); const idx=[0,1,3,4,5,6,12,13,14,17,...config.headers[1].map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',config.headers[1][i]||config.headers[0][i])); t.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i])); t.append(tr) } $('rowcount').textContent=j.records.length+' records'; $('add').disabled=false; $('addnext').disabled=false; dirty=false; status('Review ready · 可加入批次') } catch(e){ status('Error / 錯誤：'+e.message) } }
+let j=await api(manual?'/api/convert-manual':'/api/convert',{cfg,rows:$('rows').value,mapping,confirm_manual:manual}); if(submittedRender!==renderID)return; if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('請先修正必填欄位'); return; } pending={records:j.records,cfg,scale:Number($('scale').value),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? ['Tolerance is asymmetric and currently blank; please verify manually.'] : [])].join('\n'); const t=$('preview'); t.replaceChildren(); const idx=[0,1,3,4,5,6,12,13,14,17,...config.headers[1].map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',config.headers[1][i]||config.headers[0][i])); t.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i])); t.append(tr) } $('rowcount').textContent=j.records.length+' records'; $('add').disabled=false; $('addnext').disabled=false; dirty=false; status('Review ready · 可加入批次') } catch(e){ status('Error / 錯誤：'+e.message) } }
 $('review').onclick=submitReview;
-function renderBatch(){ const list=$('batchlist'); list.replaceChildren(); for(let [i,b] of batch.entries()){ let li=node('li'); let left=node('div'); left.append(node('b',b.cfg.series),node('span',' · '+b.records.length+' rows · '+(b.image_filename||'No image'))); let right=node('div'); let rm=node('button','Remove'); rm.onclick=()=>{batch.splice(i,1); renderBatch()}; right.append(rm); li.append(left,right); list.append(li) } const total=batch.reduce((n,b)=>n+b.records.length,0); $('batchcount').textContent=total+' records'; $('exportCsv').disabled=!batch.length; $('exportZip').disabled=!batch.length }
+function renderBatch(){ $('scale').disabled=batch.length>0; const list=$('batchlist'); list.replaceChildren(); for(let [i,b] of batch.entries()){ let li=node('li'); let left=node('div'); left.append(node('b',b.cfg.series),node('span',' · '+b.records.length+' rows · '+(b.image_filename||'No image'))); let right=node('div'); let rm=node('button','Remove'); rm.onclick=()=>{batch.splice(i,1); renderBatch()}; right.append(rm); li.append(left,right); list.append(li) } const total=batch.reduce((n,b)=>n+b.records.length,0); $('batchcount').textContent=total+' records'; $('exportCsv').disabled=!batch.length; $('exportZip').disabled=!batch.length }
 function addSeries(resetAfter=false){ if(!pending) return; let existing=new Set(batch.flatMap(b=>b.records.map(r=>r[0]+'|'+r[4]))); if(pending.records.some(r=>existing.has(r[0]+'|'+r[4]))){ status('Duplicate language / URL · 請先移除舊系列'); return } if(batch.some(b=>b.image_filename===pending.image_filename)){status('Duplicate image filename · 請移除舊系列');return}batch.push(pending);pending=null;activeFile=null;clearCurrent(true);$('pdfs').value='';$('queue').textContent=queue.length?queue.length+' remaining / 待處理':'';$('add').disabled=true;$('addnext').disabled=!queue.length;renderBatch();window.scrollTo({top:0,behavior:'smooth'});status(queue.length?'已加入批次，請按 Next PDF':'已加入批次，可選擇新 PDF 或批次下載') }
 $('add').onclick=()=>addSeries(false); $('addnext').onclick=()=>{if(pending)addSeries(true);else selectNext()};
 $('clearbatch').onclick=()=>{ if(confirm('Clear batch? 清空批次？')){ batch=[]; renderBatch() } };

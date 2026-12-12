@@ -145,6 +145,68 @@ def series_part(name, series):
     return bool(series and re.fullmatch(re.escape(series)+r'[A-Z0-9]*-[A-Za-z0-9][A-Za-z0-9._/-]*',name))
 
 
+def source_column_headers(page, section):
+    """Resolve header words by position above the first complete source row."""
+    from collections import Counter
+    words=page.get_text('words')
+    first=section['rows'][0].split()
+    anchors=[]
+    for word in words:
+        if word[4]!=first[0]: continue
+        line=sorted((w for w in words if abs(w[1]-word[1])<2),key=lambda w:w[0])
+        if [w[4] for w in line]==first: anchors.append(line)
+    if len(anchors)!=1: return []
+    line=anchors[0]
+    centers=[(w[0]+w[2])/2 for w in line]
+    expected=Counter(section['header'].split())
+    above=sorted((w for w in words if w[3]<=min(v[1] for v in line)),key=lambda w:w[1],reverse=True)
+    selected=above[:sum(expected.values())]
+    if Counter(w[4] for w in selected)!=expected: return []
+    columns=[[] for _ in centers]
+    for w in sorted(selected,key=lambda w:(round(w[1]),w[0])):
+        col=min(range(len(centers)),key=lambda i:abs(centers[i]-(w[0]+w[2])/2))
+        columns[col].append(w[4])
+    headers=[' '.join(tokens) for tokens in columns]
+    if not all(headers) or not re.fullmatch(r'(?i)(?:ITG )?Part Number',headers[0]): return []
+    if any(len(row.split())!=len(headers) for row in section['rows']): return []
+    return headers
+
+
+def electrical_review(pages, series):
+    """Collect unmapped source rows only inside explicitly labeled electrical tables."""
+    sections=[]
+    seen={}
+    issues=[]
+    for page_number,text in pages:
+        heading=r'(?im)^\s*(?:\d+\.\s*)?Electrical\s+(?:Specifications?|Characteristics?)\s*:\s*$'
+        for section in re.split(heading,text)[1:]:
+            section=re.split(r'(?im)^\s*(?:Notes?\s*:|\d+\.\s+[A-Za-z]|(?:Mechanical|Schematic|Chart)\b)',section,1)[0]
+            lines=[line.strip() for line in section.splitlines() if line.strip()]
+            start=next((i for i,line in enumerate(lines) if series_part(line.split()[0],series)),None)
+            if not start: continue
+            header='\n'.join(lines[:start])
+            signature=' '.join(header.split())
+            if not re.search(r'(?i)\bpart\s+number\b',signature): continue
+            choke=re.search(r'(?i)\bIrate\s*\(A\)',signature) and re.search(r'(?i)\bDCR\s*\(',signature)
+            line_filter=re.search(r'(?i)Operating Current\s*\(A\)',signature) and re.search(r'(?i)Output terminal\s*\(AWG\)',signature)
+            if not (choke or line_filter): continue
+            rows=[]
+            for line in lines[start:]:
+                cells=line.split()
+                if not series_part(cells[0],series): break
+                if len(cells)<2: break
+                pn=cells[0]
+                identity=(signature,tuple(cells[1:]))
+                if pn in seen:
+                    if seen[pn]!=identity:
+                        issues.append(f'{pn}: conflicting source rows on page {page_number}')
+                    continue
+                seen[pn]=identity
+                rows.append(line)
+            if rows: sections.append(dict(page=page_number,header=header,rows=rows))
+    return dict(sections=sections,issues=issues)
+
+
 def electrical_text_rows(text, series):
     # Never scan chart pages or treat axis labels as electrical specifications.
     m=re.search(r'(?is)\bElectrical\s+Characteristics?\b(.*?)(?=\bMechanical\s+Dimensions?\b|\bInductance\s+Characteristics?\b|\bNotes?\s*:|\Z)',text)
@@ -581,6 +643,8 @@ def zip_pngs(items):
             with Image.open(io.BytesIO(raw)) as im:
                 if im.format!='PNG' or im.size!=(400,300) or im.mode!='RGBA': raise ValueError('Expected 400×300 RGBA PNG.')
                 im.verify()
+            with Image.open(io.BytesIO(raw)) as im:
+                if not im.getchannel('A').getbbox(): raise ValueError('No visible product in '+name)
             z.writestr(name, raw)
     return base64.b64encode(buf.getvalue()).decode('ascii')
 

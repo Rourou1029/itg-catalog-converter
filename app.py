@@ -12,23 +12,23 @@ _REVIEW_KEY=secrets.token_bytes(32)
 
 
 def extraction_receipt(cfg):
-    payload=json.dumps([cfg['filename'],cfg['series'],cfg.get('dimension_review',[])],
+    payload=json.dumps([cfg['filename'],cfg['series'],cfg.get('dimension_review',[]),bool(cfg.get('review_only'))],
                        separators=(',',':')).encode()
     tag=hmac.digest(_REVIEW_KEY,payload,'sha256')
     return base64.b64encode(tag+payload).decode('ascii')
 
 
-def verified_dimensions(cfg):
+def verified_source_review(cfg):
     message='Re-extract the original PDF to restore its source review / 請重新擷取原始 PDF。'
     try:
         raw=base64.b64decode(cfg.get('source_receipt',''),validate=True)
         tag,payload=raw[:32],raw[32:]
         if not hmac.compare_digest(tag,hmac.digest(_REVIEW_KEY,payload,'sha256')):
             raise ValueError
-        filename,series,dimensions=json.loads(payload)
+        filename,series,dimensions,review_only=json.loads(payload)
         if filename!=cfg.get('filename') or (series and series!=cfg.get('series')):
             raise ValueError
-        return dimensions
+        return dimensions,review_only
     except (TypeError,ValueError):
         raise ValueError(message) from None
 
@@ -56,7 +56,9 @@ def _remove_bg(img):
     if w*h>4_000_000: raise ValueError('Image exceeds 4 megapixels.')
     px=img.load(); corners=[px[0,0],px[w-1,0],px[0,h-1],px[w-1,h-1]]
     if any(a<255 for r,g,b,a in corners):
-        box=img.getbbox(); return img.crop(box) if box else img
+        box=img.getchannel('A').getbbox()
+        if not box: raise ValueError('No visible product image; upload a replacement.')
+        return img.crop(box)
     bg=tuple(sorted(v[i] for v in corners)[2] for i in range(3))
     if min(bg)<220 or max(bg)-min(bg)>25:
         raise ValueError('Non-white or ambiguous background. Please provide a transparent PNG.')
@@ -109,8 +111,20 @@ def extracted(doc, text, filename):
     cfg=c.discover(text)
     cfg.update(filename=filename,features=c.extract_features(text),cat='power-bead' if cfg['series'] in ('AFA41405B','FB13A') else '',asymmetric_source=c.asymmetric_source(text))
     rows,mapping,headers=c.pdf_table_specs(doc,text,cfg)
-    if len(doc): cfg['source_receipt']=extraction_receipt(cfg)
+    review={'sections':[],'issues':[]}
     if not rows:
+        pages=((page.number+1,page.get_text(sort=True)) for page in doc) if len(doc) else [(None,text)]
+        review=c.electrical_review(pages,cfg['series'])
+        for section in review['sections']:
+            if section['page'] is None: continue
+            columns=c.source_column_headers(doc[section['page']-1],section)
+            if columns:
+                section['raw_header']=section['header']
+                section['header']=' | '.join(columns)
+                section['columns']=columns
+    cfg['review_only']=bool(review['sections'])
+    if len(doc): cfg['source_receipt']=extraction_receipt(cfg)
+    if not rows and not review['sections']:
         rows=c.electrical_text_rows(text,cfg['series'])
         mapping=[]; headers=[]
     preview=c.derive_preview({**cfg,'construction':cfg.get('construction','') or 'SMD','cat':cfg.get('cat','') or 'power-bead'}, rows, mapping) if rows and mapping else {'summary_desc':'','detailed_desc':cfg['features']}
@@ -118,7 +132,7 @@ def extracted(doc, text, filename):
     img_bytes,img_warning=extract_product_image(doc)
     cfg['image_filename']=c.image_filename(cfg['series'],cfg.get('rev',''),ext='png') if cfg.get('series') else ''
     cfg['image_url']=c.image_url(cfg['image_filename'])
-    return dict(cfg=cfg,text=text,rows='\n'.join('\t'.join(r) for r in rows),mapping=mapping,headers=headers,image=_data_url(img_bytes) if img_bytes else '',image_warning=img_warning)
+    return dict(cfg=cfg,text=text,electrical_review=review,rows='\n'.join('\t'.join(r) for r in rows),mapping=mapping,headers=headers,image=_data_url(img_bytes) if img_bytes else '',image_warning=img_warning)
 
 
 def dispatch(path,data):
@@ -149,15 +163,18 @@ def dispatch(path,data):
         rows=c.parse_grid(data['rows']); mapping=data['mapping']
         return c.derive_preview(cfg,rows,mapping)
     if path in ('/api/convert','/api/convert-manual'):
+        review_only=bool(data['cfg'].get('review_only'))
         if path=='/api/convert-manual':
             if data.get('confirm_manual') is not True or data['cfg'].get('source_receipt') or data['cfg'].get('dimension_review'):
                 return dict(errors=['Explicit manual-source confirmation is required.'],records=[],warnings=[])
             dimensions=[]
         else:
             try:
-                dimensions=verified_dimensions(data['cfg'])
+                dimensions,review_only=verified_source_review(data['cfg'])
             except ValueError as error:
                 return dict(errors=[str(error)],records=[],warnings=[])
+        if review_only:
+            return dict(errors=['Source electrical fields require confirmed catalog mapping.'],records=[],warnings=[])
         cfg={k:str(data['cfg'].get(k,'')) for k in ('lang','cat','construction','series','filename','tolerance','rev','length','width','height','features','summary_desc','detailed_desc','image_filename')}
         cfg['asymmetric_source']=bool(data['cfg'].get('asymmetric_source'))
         if cfg['image_filename'] and cfg['image_filename']!=c.image_filename(cfg['series'],cfg['rev']): raise ValueError('Image filename must match the current series and revision.')
