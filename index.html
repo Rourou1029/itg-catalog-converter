@@ -117,7 +117,7 @@ function showElectricalReview(review){
       const details=node('details'), source=node('img');
       source.src=section.source_page;source.alt='Source page '+section.page;
       source.style.maxWidth='100%';
-      details.append(node('summary','原頁：查看條件、註腳及功能說明'),source);
+      details.append(node('summary',section.source_region?'查看此表原文與測試條件':'原頁：查看條件、註腳及功能說明'),source);
       const context=node('pre',(section.context||[]).join('\n'));
       context.style.whiteSpace='pre-wrap';details.append(context);
       panel.append(details);

@@ -154,6 +154,48 @@ def power_module_sections(doc, text):
     return sections if any(part['title']=='Electrical Characteristics' for part in sections) else []
 
 
+def alphabetic_series_review(doc):
+    """Review ruled PN tables by source region when the series title has no digits."""
+    import fitz
+    if not len(doc):
+        return '', []
+    titles = re.findall(r'(?m)^\s*([A-Z]{1,8})[ \t]+Series[ \t]*$', doc[0].get_text(sort=True))
+    if len(set(titles)) != 1:
+        return '', []
+    series = titles[0]
+    pn = re.compile(r'^' + re.escape(series) + r'(?=[A-Z0-9-]*[0-9])[A-Z0-9]+-[A-Z0-9]+$')
+    sections = []
+    for page in doc:
+        if not page.search_for('Part Number'):
+            continue
+        for table in page.find_tables().tables:
+            cells = table.extract()
+            heads = [i for i, row in enumerate(cells) if (row[0] or '').strip() == 'Part Number']
+            if len(heads) != 1:
+                continue
+            parts = []
+            for row in cells[heads[0]+1:]:
+                words = (row[0] or '').split()
+                if not words or not pn.fullmatch(words[0]):
+                    break
+                parts.append([words[0]])
+            else:
+                if not parts:
+                    continue
+                box = fitz.Rect(table.bbox)
+                source = page.get_text(clip=box, sort=True)
+                header = source.partition(parts[0][0])[0]
+                if not all(re.search(term, header, re.I) for term in
+                           (r'\bRated\b', r'\bCurrent\b', r'\bDCR\b', r'\b(?:kHz|MHz|Hz)\b|\d(?:kHz|MHz|Hz)\b')):
+                    continue
+                # A rendered region preserves split headers and asymmetric tolerance annotations.
+                image = page.get_pixmap(matrix=fitz.Matrix(2, 2), clip=box, alpha=False)
+                sections.append(dict(title='Part Number', page=page.number+1, columns=['Part Number'],
+                                     cells=parts, context=[source], source_page=_data_url(image.tobytes('png')),
+                                     source_region=list(box)))
+    return series, sections
+
+
 def extracted(doc, text, filename):
     cfg=c.discover(text)
     cfg.update(filename=filename,features=c.extract_features(text),cat='power-bead' if cfg['series'] in ('AFA41405B','FB13A') else '',asymmetric_source=c.asymmetric_source(text))
@@ -171,6 +213,11 @@ def extracted(doc, text, filename):
                 section['columns']=columns
     if not rows and not review['sections']:
         review['sections']=power_module_sections(doc,text)
+    if not rows and not review['sections']:
+        series, sections = alphabetic_series_review(doc)
+        if sections:
+            review['sections'] = sections
+            cfg.update(series=series, length='', width='', height='')
     if not rows and not review['sections']:
         rows=c.electrical_text_rows(text,cfg['series'])
         mapping=[]; headers=[]
