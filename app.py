@@ -109,6 +109,51 @@ def extract_product_image(doc):
     except Exception:return None,'Image background could not be processed safely; upload a transparent PNG.'
 
 
+def power_module_sections(doc, text):
+    """Keep source cells and their page context together for human review."""
+    import fitz
+    if not len(doc) or not re.search(r'(?i)\bpower\s+(?:block\s+)?module\b',text):
+        return []
+    sections=[]
+    schemas={
+        ('parameter','symbol','condition','min','typ','max','units'):'Electrical Characteristics',
+        ('part number','vin','vout','module size l x w x h (mm)','configuration'):'Order Number Examples',
+        ('type','vin typical (v)','suggested fsw','typical application','module size l x w x h (mm)'):'Typical Application',
+    }
+    for page in doc:
+        content=page.get_text()
+        if not re.search(r'(?i)electrical\s+characteristics|order\s+number\s+examples|typical\s+application',content):
+            continue
+        page_sections=[]
+        boxes=[]
+        try:
+            tables=page.find_tables().tables
+        except (RuntimeError,ValueError):
+            continue
+        for table in tables:
+            cells=table.extract()
+            if len(cells)<2: continue
+            columns=[(cell or '').strip() for cell in cells[0]]
+            signature=tuple(' '.join(cell.lower().split()) for cell in columns)
+            title=schemas.get(signature)
+            if not title: continue
+            boxes.append(fitz.Rect(table.bbox))
+            page_sections.append(dict(page=page.number+1,title=title,columns=columns,
+                                      cells=[[cell or '' for cell in row] for row in cells[1:]]))
+        if page_sections:
+            # Source page preserves merged cells, subscripts, Notes, and two-column feature prose.
+            scale=1200/max(page.rect.width,page.rect.height)
+            pix=page.get_pixmap(matrix=fitz.Matrix(scale,scale),alpha=False)
+            page_sections[0]['context']=[
+                block[4].strip() for block in page.get_text('blocks')
+                if block[6]==0 and block[4].strip() and
+                not any(box.contains(fitz.Rect(block[:4]).tl) for box in boxes)
+            ]
+            page_sections[0]['source_page']=_data_url(pix.tobytes('png'))
+            sections.extend(page_sections)
+    return sections if any(part['title']=='Electrical Characteristics' for part in sections) else []
+
+
 def extracted(doc, text, filename):
     cfg=c.discover(text)
     cfg.update(filename=filename,features=c.extract_features(text),cat='power-bead' if cfg['series'] in ('AFA41405B','FB13A') else '',asymmetric_source=c.asymmetric_source(text))
@@ -124,6 +169,8 @@ def extracted(doc, text, filename):
                 section['raw_header']=section['header']
                 section['header']=' | '.join(columns)
                 section['columns']=columns
+    if not rows and not review['sections']:
+        review['sections']=power_module_sections(doc,text)
     if not rows and not review['sections']:
         rows=c.electrical_text_rows(text,cfg['series'])
         mapping=[]; headers=[]
