@@ -196,12 +196,65 @@ def alphabetic_series_review(doc):
     return series, sections
 
 
+def single_part_approval_review(doc):
+    """Read specification rows from page one of a single-part approval form."""
+    import fitz
+    if not len(doc):
+        return None
+    page = doc[0]
+    if not page.search_for('SPECIFICATION FOR APPROVAL'):
+        return None
+    text = page.get_text(sort=True)
+    if not re.search(r'(?im)^\s*PART NO\b', text) or not page.search_for('CONFIGURATIONS & DIMENSIONS'):
+        return None
+    if not (page.search_for('L@Isat') or page.search_for('L@Irms')):
+        return None
+    # Claim the form before the generic parser sees later sample measurements.
+    review = {'sections': [], 'issues': []}
+    parts = re.findall(r'(?im)^\s*PART NO[ \t]+([A-Z0-9][A-Z0-9-]*)[ \t]+DATE\b', text)
+    if len(parts) != 1:
+        return review
+    electrical = page.search_for('ELECTRICAL CHARACTERISTICS')
+    schematic = page.search_for('SCHEMATIC DIAGRAM')
+    end = page.search_for('Operating temperature')
+    if not (len(electrical) == len(schematic) == len(end) == 1):
+        return review
+    box = fitz.Rect(0, electrical[0].y1, schematic[0].x0, end[0].y0)
+    if box.is_empty:
+        return review
+    block = page.get_text(clip=box, sort=True)
+    lines = [' '.join(line.split()) for line in block.splitlines()]
+    cells = []
+    for label in ('L', 'DCR', 'L@Isat', 'L@Irms'):
+        unit = r'[µμm]?(?:[ΩΩ]|Ohm)' if label == 'DCR' else r'[pnuµμm]?H'
+        pattern = r'(.+?) ' + label + r' (\d+(?:\.\d+)? ' + unit + r') (.+)'
+        matches = [m for line in lines if (m := re.fullmatch(pattern, line))]
+        if len(matches) != 1:
+            return review
+        condition, value, qualifier = matches[0].groups()
+        cells.append([parts[0], label, condition, value, qualifier])
+    if not all(re.search(key, block, re.I) for key in (r'Isat\s*:', r'Irms\s*:')):
+        return review
+    pix = page.get_pixmap(matrix=fitz.Matrix(1.5, 1.5), alpha=False)
+    review['sections'].append(dict(page=1, title='Electrical Characteristics',
+        columns=['Part No', 'Parameter', 'Test condition', 'Value', 'Qualifier'],
+        cells=cells, context=[block], source_page=_data_url(pix.tobytes('png'))))
+    review['issues'].append('請核對首頁 Notes 的 Isat 環境溫度、Irms 溫升限定及機構軸向。額定電流與尺寸須確認後才能匯出。')
+    return review
+
+
 def extracted(doc, text, filename):
     cfg=c.discover(text)
     cfg.update(filename=filename,features=c.extract_features(text),cat='power-bead' if cfg['series'] in ('AFA41405B','FB13A') else '',asymmetric_source=c.asymmetric_source(text))
-    rows,mapping,headers=c.pdf_table_specs(doc,text,cfg)
-    review={'sections':[],'issues':[]}
-    if not rows:
+    approval = single_part_approval_review(doc)
+    if approval is not None:
+        rows, mapping, headers = [], [], []
+        cfg.update(series='', length='', width='', height='', dimension_review=[])
+        review = approval
+    else:
+        rows,mapping,headers=c.pdf_table_specs(doc,text,cfg)
+        review={'sections':[],'issues':[]}
+    if approval is None and not rows:
         pages=((page.number+1,page.get_text(sort=True)) for page in doc) if len(doc) else [(None,text)]
         review=c.electrical_review(pages,cfg['series'])
         for section in review['sections']:
@@ -211,14 +264,14 @@ def extracted(doc, text, filename):
                 section['raw_header']=section['header']
                 section['header']=' | '.join(columns)
                 section['columns']=columns
-    if not rows and not review['sections']:
+    if approval is None and not rows and not review['sections']:
         review['sections']=power_module_sections(doc,text)
-    if not rows and not review['sections']:
+    if approval is None and not rows and not review['sections']:
         series, sections = alphabetic_series_review(doc)
         if sections:
             review['sections'] = sections
             cfg.update(series=series, length='', width='', height='')
-    if not rows and not review['sections']:
+    if approval is None and not rows and not review['sections']:
         rows=c.electrical_text_rows(text,cfg['series'])
         mapping=[]; headers=[]
     source_status='ready'
