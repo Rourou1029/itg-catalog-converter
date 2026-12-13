@@ -38,7 +38,8 @@ def read_limited(r,limit):
         b.extend(chunk)
         if len(b)>limit:raise ValueError('download too large')
     return bytes(b)
-def links(u):
+def links(u, warnings=None):
+    failures=errors if warnings is None else warnings
     try:
         soup=BeautifulSoup(get(u,4*1024*1024),'html.parser')
         out=[]
@@ -48,9 +49,9 @@ def links(u):
         return out
     except requests.HTTPError as e:
         if e.response.status_code in (401,403,429): raise
-        errors.append({'url':u,'error':str(e)});return []
+        failures.append({'url':u,'error':str(e)});return []
     except Exception as e:
-        errors.append({'url':u,'error':str(e)});return []
+        failures.append({'url':u,'error':str(e)});return []
 def category_seeds(cat,label,home):
     norm=lambda x:re.sub(r'[^a-z0-9]','',x.lower())
     return sorted({u for u,t in home if cat in urlsplit(u).path.lower().split('/') or norm(t)==norm(label)})
@@ -121,7 +122,8 @@ def run_category(cat):
 
 
 def sample(cat,state,summary):
-    home=links(ROOT)+links(urljoin(ROOT,'en'))
+    state['discovery_warnings']=[]
+    home=links(ROOT)+links(urljoin(ROOT,'en'),state['discovery_warnings'])
     label=c.CATS[cat]
     seeds=category_seeds(cat,label,home); pending=deque(seeds); visited=set();pdfs=set()
     # bounded, category-local discovery; no guessed URLs, no login, no API mutation.

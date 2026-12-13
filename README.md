@@ -22,3 +22,18 @@ Browser-based implementation of the V2.0 converter, retaining the supplied 91-co
 
 ## Validation / 驗證
 Five original core regression tests passed (`python -m unittest -v test_converter.py`), plus synthetic PDF byte extraction, browser API conversion with image filenames, local HTTP route tests and JavaScript syntax check. Full browser end-to-end behavior, real production PDF layouts, Windows setup, authentication/hosting and CMS import remain unverified.
+
+### Replay a pinned catalog sample locally
+
+Install the existing catalog diagnostic dependencies in a local Python environment and run the offline check with a dedicated output directory.
+
+```sh
+python -m pip install -r requirements.txt requests beautifulsoup4
+python qa_pinned.py manifest.csv --category power-module --originals ./originals --output ./local-report
+```
+
+The manifest supplies category, series, revision, source URL and SHA-256. Each category accepts 1–15 selected rows. Use the CSV column names shown by `python qa_pinned.py --help`. Keep private originals and their resulting reports local.
+
+In `pinned.json`, `pinned_file_replay_complete` means every selected row supplied readable PDF bytes matching its digest. `replay_count_requirement_met` also requires 10–15 replayed rows or an exact match to the caller's declared count of 1–9 under `--entire-small-category`. The exit code uses this second field. Consumers of the earlier candidate's `sample_complete` should use the count field for the same exit semantics.
+
+Series and revision labels come from the manifest. The runner records their verification status and the source of the census separately. Even a successful replay of every supplied file leaves catalog coverage unassessed and independent numeric acceptance pending.
