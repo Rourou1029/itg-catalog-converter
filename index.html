@@ -141,7 +141,31 @@ function showElectricalReview(review){
 function clearCurrent(keepQueue=true){ showElectricalReview(null);deriveID++;current=null; syncSubmitState(); pending=null; dirty=false; summaryEdited=false; sourceImage=''; origImage=''; headerHints=[]; $('source').value=''; $('rows').value=''; $('summary_desc').value=''; $('detailed_desc').value=''; $('mapping').replaceChildren(); $('preview').replaceChildren(); $('warnings').textContent=''; $('imgwarn').textContent=''; $('imgname').textContent='No image'; $('rowcount').textContent=''; $('replaceImage').value=''; $('spanMm').value=''; renderCanvas(); if(!keepQueue){queue=[]; $('pdfs').value=''; $('queue').textContent='';} for(let [id] of fields){ if(id==='lang') $('lang').value='all'; else if(id==='sub') $('sub').value=''; else $(id).value=''; invalid($(id),false) } }
 function loadExtracted(j){ clearCurrent(true); current=j; syncSubmitState(); showElectricalReview(j.electrical_review); const cfg=j.cfg||{}; for(let [id] of fields){ if(id==='sub') continue; if($(id)) $(id).value=cfg[id]||'' } if(!$('lang').value) $('lang').value='all'; syncSeries(); $('source').value=j.text||''; $('rows').value=j.rows||''; $('summary_desc').value=cfg.summary_desc||''; $('detailed_desc').value=cfg.detailed_desc||cfg.features||''; origImage=j.image||''; sourceImage=origImage; $('imgwarn').textContent=j.image_warning||''; syncImageName(); headerHints=j.headers||[]; buildMapping(j.mapping||[]); renderCanvas(); dirty=true; status(sourceBlockReason(j) || (cfg.filename||'PDF')+' · 已自動帶入 02 與 03，請確認後送出'); validateRequired(false); window.scrollTo({top:0,behavior:'smooth'}) }
 function sourceRows(){ return $('rows').value.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.includes('\t')?l.split('\t'):l.trim().split(/\s+/)) }
-function buildMapping(defaults=[]){ const rows=sourceRows(); const n=Math.max(0,...rows.map(r=>r.length)); $('mapping').replaceChildren(); for(let i=0;i<n;i++){ let d=node('div'); let label=headerHints[i]||('Column '+(i+1)); d.append(node('label',label)); let s=node('select'); opts(s,config.fields.map(f=>[f,f])); s.value=defaults[i] || (i===0?'Part Number':'(ignore)'); const mark=()=>{const unresolved=(/^\s*(Isat|Irms)/i.test(label)||label.includes('Referenced dimension:'))&&s.value==='(ignore)';invalid(s,unresolved);s.title=unresolved?'Current definition not confirmed / 請確認電流定義':''};mark();s.onchange=()=>{mark();invalidate();summaryEdited=false;refreshDerived().catch(e=>status(e.message))}; d.append(s); $('mapping').append(d)} }
+function mappingConflicts(){
+  const selects=[...$('mapping').querySelectorAll('select')], counts=new Map();
+  const target=s=>s.value.startsWith('Inductance (')?'Inductance':s.value.startsWith('DCR (')?'DCR':s.value;
+  for(const s of selects){if(s.value && s.value!=='(ignore)'){const k=target(s);counts.set(k,(counts.get(k)||0)+1)}}
+  const conflicts=[...counts].filter(([,n])=>n>1).map(([k])=>k);
+  for(const s of selects){
+    const ignored=s.value==='(ignore)';
+    const dimension=ignored&&s.dataset.sourceLabel.includes('Referenced dimension:');
+    const duplicate=!ignored&&conflicts.includes(target(s));
+    invalid(s,dimension||duplicate);
+    s.title=dimension?'請確認圖面尺寸':duplicate?'兩個來源欄對應到同一輸出欄':ignored?'不匯出此欄':'';
+  }
+  return conflicts;
+}
+function buildMapping(defaults=[]){
+  const n=Math.max(0,...sourceRows().map(r=>r.length)); $('mapping').replaceChildren();
+  for(let i=0;i<n;i++){
+    const d=node('div'), label=headerHints[i]||('Column '+(i+1)), s=node('select');
+    d.append(node('label',label)); s.dataset.sourceLabel=label;
+    opts(s,config.fields.map(f=>[f,f])); s.value=defaults[i] || (i===0?'Part Number':'(ignore)');
+    s.onchange=()=>{mappingConflicts();invalidate();summaryEdited=false;refreshDerived().catch(e=>status(e.message))};
+    d.append(s); $('mapping').append(d);
+  }
+  mappingConflicts();
+}
 async function refreshDerived(){ const id=++deriveID;const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!sourceRows().length || !mapping.length) return; const cfg=collectCfg(); try{ let j=await api('/api/derive',{cfg,rows:$('rows').value,mapping});if(id!==deriveID)return;if(!summaryEdited)$('summary_desc').value=j.summary_desc||'';if(!$('detailed_desc').value)$('detailed_desc').value=j.detailed_desc||'';validateRequired(false); }catch(e){if(id===deriveID)status('Description / 簡述：'+e.message); } }
 function collectCfg(){ let cfg={review_only:!!current?.cfg?.review_only}; for(let [id] of fields) cfg[id]=$(id).value; cfg.summary_desc=$('summary_desc').value.trim(); cfg.detailed_desc=$('detailed_desc').value.trim(); cfg.asymmetric_source=!!(current&&current.cfg&&current.cfg.asymmetric_source); cfg.source_receipt=current?.cfg?.source_receipt; cfg.dimension_review=current?.cfg?.dimension_review||[]; cfg.features=current?.cfg?.features||''; return cfg }
 function validateRequired(showMessage=true){ const cfg=collectCfg(); const req=['lang','cat','construction','series','filename','length','width','height','rev','summary_desc','detailed_desc']; let ok=true; req.forEach(id=>{ let el=$(id); let bad=!String(cfg[id]||'').trim() || (['length','width','height'].includes(id)&&!(Number(cfg[id])>0)); invalid(el,bad); if(bad) ok=false }); let tolBad=!/^\s*\d+(?:\.\d+)?\s*%?\s*$/.test(cfg.tolerance) && !(!cfg.tolerance && (cfg.asymmetric_source || [...$('mapping').querySelectorAll('select')].some(s=>s.value==='inductance_tolerance'))); invalid($('tolerance'),tolBad); if(tolBad) ok=false; if(!sourceImage){if(showMessage)status('請先補上產品圖片');ok=false} if(showMessage && !ok) status('請先補齊必填欄位（紅框）及產品圖片'); return ok }
@@ -209,7 +233,7 @@ async function renderCanvas(){
   hint.textContent=scale+' px/mm · '+confirmed+' mm';
   return canvas.toDataURL('image/png');
 }
-async function submitReview(){ try{ const blocked=sourceBlockReason(current); if(blocked){invalidate();status(blocked);return;} if(!summaryEdited)await refreshDerived();if(!validateRequired(true)) return; invalidate(); const cfg=collectCfg(); const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!cfg.image_filename)throw Error('Invalid series/revision for image filename');const rendered=await renderCanvas();if(!rendered)throw Error($('scaleHint').textContent||'No product image');const submittedRender=renderID;let manual=!activeFile&&!current;
+async function submitReview(){ try{ const blocked=sourceBlockReason(current); if(blocked){invalidate();status(blocked);return;} const duplicates=mappingConflicts();if(duplicates.length){status('重複對應：'+duplicates.join('、')+'。請保留要匯出的欄位，其餘選 (ignore)。');return;} if(!summaryEdited)await refreshDerived();if(!validateRequired(true)) return; invalidate(); const cfg=collectCfg(); const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!cfg.image_filename)throw Error('Invalid series/revision for image filename');const rendered=await renderCanvas();if(!rendered)throw Error($('scaleHint').textContent||'No product image');const submittedRender=renderID;let manual=!activeFile&&!current;
 if(manual&&!confirm('這是完全手動輸入的資料，且我已核對每個料號的尺寸。確認送出？'))return;
 let j=await api(manual?'/api/convert-manual':'/api/convert',{cfg,rows:$('rows').value,mapping,confirm_manual:manual}); if(submittedRender!==renderID)return; if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('請先修正必填欄位'); return; } pending={records:j.records,cfg,scale:Number($('scale').value),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? ['Tolerance is asymmetric and currently blank; please verify manually.'] : [])].join('\n'); const t=$('preview'); t.replaceChildren(); const idx=[0,1,3,4,5,6,12,13,14,17,...config.headers[1].map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',config.headers[1][i]||config.headers[0][i])); t.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i])); t.append(tr) } $('rowcount').textContent=j.records.length+' records'; $('add').disabled=false; $('addnext').disabled=false; dirty=false; status('Review ready · 可加入批次') } catch(e){ status('Error / 錯誤：'+e.message) } }
 $('review').onclick=submitReview;
