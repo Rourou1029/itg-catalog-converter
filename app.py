@@ -293,6 +293,36 @@ def extracted(doc, text, filename):
     return dict(cfg=cfg,text=text,errors=[UNSUPPORTED_PDF] if source_status=='unsupported_pdf' else [],electrical_review=review,rows='\n'.join('\t'.join(r) for r in rows),mapping=mapping,headers=headers,image=_data_url(img_bytes) if img_bytes else '',image_warning=img_warning)
 
 
+def class_workbook(series):
+    from openpyxl import Workbook
+    from openpyxl.cell import WriteOnlyCell
+
+    book = Workbook(write_only=True)
+    sheet = book.create_sheet('工作表1')
+    sheet.append(['三層式分類範本\n二層式請刪除D欄，併重新組裝合規檢查功能\n※ 此表由愛貝斯協助透過友善格式轉換'])
+    sheet.append(['*語系', '*類別名稱', '*自訂網址\n(唯一值不可重複)\n請依規範填寫', '*類別層級\n(共3層)', '主類別對應網址\n(第一層類別無需填寫)\n如果類別只有一層，此欄位無需填寫', '次類別對應網址\n(第一、二層類別無需填寫)\n如果類別只有二層，此欄位無需填寫', 'SEO標題', 'SEO描述語', 'SEO關鍵字', 'SEO其他設定', '詳細說明', '類別列表圖片名稱\n(圖片檔名，含副檔名)', '系列相簿圖片名稱\n(請填寫該類別自訂網址.副檔名，多張換行分隔)', '排序\n(數字越大越排前)', '對應檔案名稱\n(下載專區的檔名，含副檔名)', '連結方式\n(0下載/1檢視/2外連，預設0)', '外部連結網址\n(連結方式=2時必填)', '列表簡述\n(類別列表頁顯示的簡短介紹)', '系列對應標籤\n(多值請換行分開，需先在標籤管理建立)', '狀態\n(0=關閉;1=開啟)\n※僅供參考，類別匯入不讀此欄'])
+    for item in series:
+        row = item['record']
+        if len(row) != c.N or row[1] != 'parent' or row[0] not in c.LANGS:
+            raise ValueError('Expected a reviewed series record')
+        image = item['image_filename']
+        if not image or image != Path(image).name or not image.lower().endswith('.png'):
+            raise ValueError('Expected a series PNG filename')
+        values = [row[0], row[3], row[4], 2, row[5], '', '', '', row[3], '',
+                  row[13], image, image, '', row[17], 1, '', row[12],
+                  row[c.H.index('construction')], '']
+        cells = []
+        for value in values:
+            cell = WriteOnlyCell(sheet, value=value)
+            if isinstance(value, str):
+                cell.data_type = 's'
+            cells.append(cell)
+        sheet.append(cells)
+    out = io.BytesIO()
+    book.save(out)
+    return base64.b64encode(out.getvalue()).decode()
+
+
 def dispatch(path,data):
     if path=='/api/image':
         raw=base64.b64decode(data['image'].split(',')[-1],validate=True)
@@ -346,6 +376,8 @@ def dispatch(path,data):
             for v in r:
                 if str(v).lstrip().startswith(('=','+','-','@','\t','\r')): raise ValueError('Potential spreadsheet formula in output; review source: '+str(v)[:80])
         return dict(records=records,warnings=warnings,errors=[])
+    if path=='/api/class-export':
+        return {'xlsx_b64':class_workbook(data['series'])}
     if path=='/api/zipimages':
         return {'zip_b64': c.zip_pngs(data.get('items',[]))}
     raise ValueError('Unknown operation')
@@ -360,7 +392,7 @@ def application(env,start):
             content_type='text/html; charset=utf-8'; body=(ROOT/'index.html').read_bytes()
         elif path=='/api/config' and method=='GET':
             body=json.dumps(dict(langs=c.LANGS,cats=c.CATS,fields=c.FIELDS,headers=c.HEAD,image_base_url=c.IMAGE_BASE_URL),ensure_ascii=False).encode()
-        elif path in ('/api/image','/api/extract','/api/parse','/api/convert','/api/convert-manual','/api/derive','/api/zipimages') and method=='POST':
+        elif path in ('/api/image','/api/extract','/api/parse','/api/convert','/api/convert-manual','/api/derive','/api/zipimages','/api/class-export') and method=='POST':
             n=int(env.get('CONTENT_LENGTH') or 0)
             if n<0 or n>MAX_REQUEST: raise ValueError('Request too large.')
             if 'application/json' not in env.get('CONTENT_TYPE',''): raise ValueError('JSON required.')
