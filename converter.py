@@ -65,7 +65,9 @@ def discover(text):
 
 def extract_features(text):
     m=re.search(r'(?is)Features?\s+of\s+[^\n:]+:?\s*(.*?)\n\s*(?:2\.\s*)?Electrical\s+Characteristics?',text)
-    if m: return m.group(1).strip()
+    if m:
+        # The PDF sorter uses leading spaces to encode horizontal position.
+        return '\n'.join(line.lstrip() for line in m.group(1).strip().splitlines())
     return ''
 
 
@@ -258,6 +260,31 @@ def header_without_footnote(page, table, col, header):
     return header
 
 
+
+def recover_isat_label(col, headers, cleaned, sat):
+    """Restore a raised ordinal only if corroborated by the table and Notes."""
+    heading = re.compile(r'^\s*Isat\s*(\d*)\s*\(A\)\s*@\s*(\d+)\s*(?:°?\s*C|℃|Ԩ)\s*$', re.I)
+    candidate = heading.fullmatch(headers[col])
+    stripped = heading.fullmatch(cleaned[col])
+    if not candidate or not stripped or not candidate[1] or stripped[1] or candidate[2] != stripped[2]:
+        return cleaned[col]
+    # A separate "L @ IsatN" column explicitly names the same ordinal.
+    if not any(re.match(rf'^\s*L\s*@\s*Isat\s*{candidate[1]}\b', h, re.I) for h in headers):
+        return cleaned[col]
+    group = []
+    for i, h in enumerate(cleaned):
+        if re.match(r'^\s*Isat\b|^\s*Isat\d', h, re.I):
+            m = heading.fullmatch(headers[i] if i == col else h)
+            if not m or not m[1]:
+                return cleaned[col]
+            group.append((m[1], m[2]))
+    if (len(group) < 2 or [i for i, _ in group] != [str(n) for n in range(1, len(group) + 1)]
+            or len({t for _, t in group}) != len(group)
+            or not all(sat.get(i) for i, _ in group)):
+        return cleaned[col]
+    return headers[col]
+
+
 def referenced_dimensions(text, tables, rows, mapping, headers, cfg):
     """Resolve per-part dimensions from explicit Features and electrical table values.
 
@@ -367,8 +394,9 @@ def pdf_table_specs(doc, text, cfg):
             header=[' '.join(row[j] for row in cells[:start] if j < len(row) and row[j]) for j in range(width)]
             if not re.search(r'(?i)part\s*(?:number|no)',header[0]): continue
             mapping=[PN]; local_tol=''; has_ocl=False
+            cleaned=[header_without_footnote(page,table,col,h) for col,h in enumerate(header)]
             for col,h in enumerate(header[1:],1):
-                clean=header_without_footnote(page,table,col,h)
+                clean=cleaned[col]
                 norm=clean.replace('µ','u').replace('μ','u').replace('Ω','Ω').replace('℃','°C').replace('Ԩ','°C')
                 target=SKIP
                 if re.search(r'(?i)\bOCL\d*\b|^\s*Inductance\b',norm) and not re.search(r'(?i)@\s*Isat|@\s*Irms',norm):
@@ -382,6 +410,10 @@ def pdf_table_specs(doc, text, cfg):
                     elif re.search(r'(?i)Ω|ohm',norm): target='DCR (Ohm)'
                 elif re.match(r'(?i)\s*(?:Isat|Irms)',norm):
                     target,evidence=current_target(norm,sat,rise)
+                    if target==SKIP:
+                        restored=recover_isat_label(col,header,cleaned,sat)
+                        if restored!=clean:
+                            target,evidence=current_target(restored,sat,rise)
                     header[len(mapping)]=h+' · '+evidence
                 mapping.append(target)
             if not has_ocl: continue
