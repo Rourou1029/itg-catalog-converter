@@ -57,8 +57,6 @@ def discover(text):
     ft=re.search(r'(?i)foot\s*print\s*[:=]?\s*('+NUM+r')\s*[x×]\s*('+NUM+r')\s*mm',text)
     if not ft: ft=re.search(r'(?i)('+NUM+r')\s*[x×]\s*('+NUM+r')\s*mm\s*foot\s*print',text)
     ht=re.search(r'(?i)('+NUM+r')\s*mm\s*(?:max\.?\s*)?height',text)
-    if not ht:
-        ht=re.search(r'(?i)\bmaximum\s+height\s+of\s+('+NUM+r')\s*mm\b',text)
     ts=set(re.findall(r'(?:±|\+/-)\s*('+NUM+r')\s*%',text))
     return dict(series=series,rev=rev.group(1) if rev else '',construction=con,length=ft.group(1) if ft else '',width=ft.group(2) if ft else '',height=ht.group(1) if ht else '',tolerance=next(iter(ts)) if len(ts)==1 and not asymmetric_source(text) else '')
 
@@ -117,7 +115,7 @@ def current_definitions(*texts):
                     sat.setdefault(k,set()).update(int(x) for x in drops if 0<int(x)<100)
             for m in re.finditer(r'(?is)\bIrms\s*\d*\s*[:：]\s*',section):
                 body=re.split(end,section[m.end():m.end()+600],maxsplit=1,flags=re.I)[0]
-                for v in re.findall(r'(?i)temperature\s+rise\s*(?:\(\s*[Δ△∆]\s*T\s*\)\s*)?(?:(?:of|approximately|approx\.?|about|by|at)\s*)*(\d+)\s*(?:°\s*C|C\b|℃|Ԩ|(?=\s*without\b))',body):
+                for v in re.findall(r'(?i)temperature\s+rise\s*(?:(?:of|approximately|approx\.?|about|by|at)\s*)*(\d+)\s*(?:°\s*C|C\b|℃|Ԩ|(?=\s*without\b))',body):
                     if 0<int(v)<200: rise.add(int(v))
     return sat,rise
 
@@ -145,68 +143,6 @@ def current_target(header,sat,rise):
 def series_part(name, series):
     # Accept explicit A/B/C or other alphanumeric variants in the electrical table.
     return bool(series and re.fullmatch(re.escape(series)+r'[A-Z0-9]*-[A-Za-z0-9][A-Za-z0-9._/-]*',name))
-
-
-def source_column_headers(page, section):
-    """Resolve header words by position above the first complete source row."""
-    from collections import Counter
-    words=page.get_text('words')
-    first=section['rows'][0].split()
-    anchors=[]
-    for word in words:
-        if word[4]!=first[0]: continue
-        line=sorted((w for w in words if abs(w[1]-word[1])<2),key=lambda w:w[0])
-        if [w[4] for w in line]==first: anchors.append(line)
-    if len(anchors)!=1: return []
-    line=anchors[0]
-    centers=[(w[0]+w[2])/2 for w in line]
-    expected=Counter(section['header'].split())
-    above=sorted((w for w in words if w[3]<=min(v[1] for v in line)),key=lambda w:w[1],reverse=True)
-    selected=above[:sum(expected.values())]
-    if Counter(w[4] for w in selected)!=expected: return []
-    columns=[[] for _ in centers]
-    for w in sorted(selected,key=lambda w:(round(w[1]),w[0])):
-        col=min(range(len(centers)),key=lambda i:abs(centers[i]-(w[0]+w[2])/2))
-        columns[col].append(w[4])
-    headers=[' '.join(tokens) for tokens in columns]
-    if not all(headers) or not re.fullmatch(r'(?i)(?:ITG )?Part Number',headers[0]): return []
-    if any(len(row.split())!=len(headers) for row in section['rows']): return []
-    return headers
-
-
-def electrical_review(pages, series):
-    """Collect unmapped source rows only inside explicitly labeled electrical tables."""
-    sections=[]
-    seen={}
-    issues=[]
-    for page_number,text in pages:
-        heading=r'(?im)^\s*(?:\d+\.\s*)?Electrical\s+(?:Specifications?|Characteristics?)\s*:\s*$'
-        for section in re.split(heading,text)[1:]:
-            section=re.split(r'(?im)^\s*(?:Notes?\s*:|\d+\.\s+[A-Za-z]|(?:Mechanical|Schematic|Chart)\b)',section,1)[0]
-            lines=[line.strip() for line in section.splitlines() if line.strip()]
-            start=next((i for i,line in enumerate(lines) if series_part(line.split()[0],series)),None)
-            if not start: continue
-            header='\n'.join(lines[:start])
-            signature=' '.join(header.split())
-            if not re.search(r'(?i)\bpart\s+number\b',signature): continue
-            choke=re.search(r'(?i)\bIrate\s*\(A\)',signature) and re.search(r'(?i)\bDCR\s*\(',signature)
-            line_filter=re.search(r'(?i)Operating Current\s*\(A\)',signature) and re.search(r'(?i)Output terminal\s*\(AWG\)',signature)
-            if not (choke or line_filter): continue
-            rows=[]
-            for line in lines[start:]:
-                cells=line.split()
-                if not series_part(cells[0],series): break
-                if len(cells)<2: break
-                pn=cells[0]
-                identity=(signature,tuple(cells[1:]))
-                if pn in seen:
-                    if seen[pn]!=identity:
-                        issues.append(f'{pn}: conflicting source rows on page {page_number}')
-                    continue
-                seen[pn]=identity
-                rows.append(line)
-            if rows: sections.append(dict(page=page_number,header=header,rows=rows))
-    return dict(sections=sections,issues=issues)
 
 
 def electrical_text_rows(text, series):
@@ -315,58 +251,6 @@ def referenced_dimensions(text, tables, rows, mapping, headers, cfg):
         return
 
 
-def mechanical_table_references(page, tables):
-    """Identify dimension letters whose mechanical table explicitly refers to the table above."""
-    references=set()
-    if not re.search(r'(?i)Mechanical\s+Dimensions?', page.get_text()):
-        return references
-    words=page.get_text('words')
-    for table in tables:
-        cells=table.extract()
-        for row_index,row in enumerate(cells):
-            for col,value in enumerate(row):
-                if not re.fullmatch(r'(?i)See\s+table\s+above',value or '') or row_index<1:
-                    continue
-                if not re.fullmatch(r'(?i)Max\.?',cells[row_index-1][col] or ''):
-                    continue
-                if row_index>=2:
-                    label=(cells[row_index-2][col] or '').strip()
-                else:
-                    # Some PDFs put the header immediately outside the table border.
-                    box=table.rows[0].cells[col]
-                    if not box: continue
-                    x0,y0,x1,_=box
-                    labels=[w[4] for w in words if x0<(w[0]+w[2])/2<x1 and 0<=y0-w[3]<=4]
-                    label=labels[0] if len(labels)==1 else ''
-                if re.fullmatch(r'[A-Z]\d*',label):
-                    references.add(label)
-    return references
-
-
-def dimension_review_errors(review, rows, mapping):
-    if not review: return []
-    if mapping.count(PN)!=1: return ['Confirm one part number column for dimension review.']
-    pn_col=mapping.index(PN)
-    for entry in review:
-        col=entry['column']
-        message='Confirm Dim. '+entry['axis']+' against the mechanical drawing and map each part to its catalog dimension.'
-        if col>=len(mapping) or mapping[col] not in ('height_mm_max','dimension_lmm_max','dimension_wmm_max') or mapping.count(mapping[col])!=1:
-            return [message]
-        expected=entry['parts']
-        if len(rows)!=len(expected): return [message]
-        matched=set()
-        for row in rows:
-            if max(col,pn_col)>=len(row): return [message]
-            pn=row[pn_col]
-            if pn in matched or pn not in expected: return [message]
-            try:
-                if numeric(row[col])!=numeric(expected[pn]) or numeric(row[col])<=0: return [message]
-            except ValueError:
-                return [message]
-            matched.add(pn)
-    return []
-
-
 def pdf_table_specs(doc, text, cfg):
     specs=[]; mechanics=[]
     part_re=re.compile(r'[A-Za-z][A-Za-z0-9._/-]*\d[A-Za-z0-9._/-]*')
@@ -382,7 +266,6 @@ def pdf_table_specs(doc, text, cfg):
             tables=page.find_tables().tables
         except Exception:
             tables=[]
-        references=mechanical_table_references(page,tables)
         for table in tables:
             cells=[[str(x or '').strip() for x in row] for row in table.extract()]
             if not cells: continue
@@ -428,19 +311,10 @@ def pdf_table_specs(doc, text, cfg):
                 referenced_dimensions(raw_text,tables,rows,mapping,header,cfg)
             rows,mapping,header=split_ocl_tolerance(rows,mapping,header)
             if T in mapping: local_tol=''
-            review=[]
-            for col,label in enumerate(header):
-                axis=re.fullmatch(r'(?i)Dim\.?\s*([A-Z]\d*)\s*\(mm\)\s*Max\.?',label)
-                if not axis or axis[1].upper() not in references or mapping[col]!=SKIP: continue
-                parts={row[0]:row[col] for row in rows}
-                if len(set(parts.values()))>1:
-                    review.append(dict(column=col,axis=axis[1].upper(),parts=parts))
-                    header[col]+=' · Referenced dimension: confirm axis / 請依機構圖核對逐料號尺寸'
-            specs.append((rows,mapping,header,local_tol,review))
+            specs.append((rows,mapping,header,local_tol))
     rows=[]; mapping=[]; headers=[]
     if len(specs)==1:
-        rows,mapping,headers,local_tol,review=specs[0]
-        if review: cfg['dimension_review']=review
+        rows,mapping,headers,local_tol=specs[0]
         cfg['tolerance']=local_tol
     elif specs:
         # Multiple electrical tables require manual selection.
@@ -581,9 +455,6 @@ def make_records(cfg,grid,mapping):
     base={k:fmt(numeric(cfg[j])) for k,j in [('dimension_lmm_max','length'),('dimension_wmm_max','width'),('height_mm_max','height')] if cfg[j].strip()}
     warnings=[]
     raw_tol=cfg['tolerance'].strip()
-    series_asym = (bool(raw_tol) and asymmetric_source(raw_tol)) or (
-        not raw_tol and bool(cfg.get('asymmetric_source')) and T not in mapping
-    )
     if raw_tol:
         base[T]=tol(raw_tol)
         if not base[T]:warnings.append('Series tolerance is asymmetric or ambiguous; left blank for manual review: '+raw_tol)
@@ -593,7 +464,6 @@ def make_records(cfg,grid,mapping):
     ds=[]; names=set()
     for line in grid:
         data=base.copy()
-        row_asym = series_asym
         for key,value in zip(mapping,line):
             if key==T and value in ('','-','—'):
                 data[T]=''; continue
@@ -606,7 +476,6 @@ def make_records(cfg,grid,mapping):
                 continue
             if key==T:
                 data[key]=tol(value)
-                row_asym = asymmetric_source(value)
                 if not data[key]:warnings.append(f'{line[mapping.index(PN)]}: asymmetric or ambiguous tolerance {value}; left blank for manual review.')
                 continue
             if key.startswith('Inductance ('):
@@ -619,7 +488,7 @@ def make_records(cfg,grid,mapping):
         if not name or name.casefold() in names: raise ValueError('Missing or duplicate part number: '+name)
         names.add(name.casefold())
         missing=[k for k in (L,D) if not data.get(k,'')]
-        if not data.get(T,'') and not row_asym: missing.append(T)
+        if not data.get(T,''): missing.append(T)
         if rating(data) is None: missing.append('Isat @25°C / Irms / rated current')
         if missing: raise ValueError(name+': missing required '+', '.join(missing))
         ds.append(data)
@@ -675,8 +544,6 @@ def zip_pngs(items):
             with Image.open(io.BytesIO(raw)) as im:
                 if im.format!='PNG' or im.size!=(400,300) or im.mode!='RGBA': raise ValueError('Expected 400×300 RGBA PNG.')
                 im.verify()
-            with Image.open(io.BytesIO(raw)) as im:
-                if not im.getchannel('A').getbbox(): raise ValueError('No visible product in '+name)
             z.writestr(name, raw)
     return base64.b64encode(buf.getvalue()).decode('ascii')
 

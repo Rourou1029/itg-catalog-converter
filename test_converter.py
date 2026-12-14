@@ -11,20 +11,6 @@ class ConverterTests(unittest.TestCase):
         self.cfg.update(lang='all',cat='power-bead',filename='AFA41405B.pdf',features='Example features',detailed_desc='Example features',summary_desc='',image_filename=c.image_filename('AFA41405B','B.0'))
         self.rows=c.extract_rows(text,self.cfg['series'])
         self.mapping=[c.PN,'Inductance (nH)',c.SKIP,'DCR (mOhm)','isat2amps_25c_drop_20','isat4amps_75c_drop_20','isat6amps_100c_drop_20','irmsamps_dt40c']
-    def test_maximum_height_prose(self):
-        self.assertEqual(c.discover('with a maximum height of 26.0 mm.')['height'], '26.0')
-        self.assertEqual(c.discover('with a nominal height of 26.0 mm.')['height'], '')
-
-    def test_temperature_rise_symbol_in_irms_note(self):
-        for symbol in ('Δ', '△', '∆'):
-            note=f'Notes: Irms: approximate temperature rise ({symbol}T) of 40℃ (Ta=25ºC).'
-            sat,rise=c.current_definitions(note)
-            self.assertEqual(rise,{40})
-            self.assertEqual(c.current_target('Irms (A)',sat,rise)[0],'irmsamps_dt40c')
-            _,conflict=c.current_definitions(note,'Notes: Irms: temperature rise of 20℃.')
-            self.assertEqual(c.current_target('Irms (A)',sat,conflict)[0],c.SKIP)
-        self.assertEqual(c.current_definitions('Notes: Irms: temperature rise (Ta) of 25℃.')[1],set())
-
     def test_languages_and_description(self):
         rows,w=c.make_records(self.cfg,self.rows,self.mapping)
         self.assertEqual(len(rows),60)
@@ -38,21 +24,8 @@ class ConverterTests(unittest.TestCase):
     def test_asymmetric(self):
         self.assertEqual(c.tol('+30%/-20%'),'')
         self.cfg['tolerance']=''; self.cfg['asymmetric_source']=True
-        records,warnings=c.make_records(self.cfg,self.rows,self.mapping)
-        self.assertTrue(all(not r[c.H.index(c.T)] for r in records))
-        self.assertTrue(any('separately signed tolerance' in w for w in warnings))
+        with self.assertRaises(ValueError): c.make_records(self.cfg,self.rows,self.mapping)
         self.cfg['tolerance']='15';c.make_records(self.cfg,self.rows,self.mapping)
-
-    def test_row_asymmetric_tolerance_and_missing_not_conflated(self):
-        self.cfg.update(tolerance='', asymmetric_source=True)
-        grid=[self.rows[0]+['+30%/-20%'],self.rows[1]+['15']]
-        mapping=self.mapping+[c.T]
-        records,warnings=c.make_records(self.cfg,grid,mapping)
-        self.assertEqual([r[c.H.index(c.T)] for r in records[:3]],['','','15%'])
-        self.assertTrue(any('left blank for manual review' in w for w in warnings))
-        grid[0][-1]=''
-        with self.assertRaisesRegex(ValueError,'missing required '+c.T):
-            c.make_records(self.cfg,grid,mapping)
     def test_cmc(self):
         self.cfg.update(series='EXAMPLE',cat='common-mode-chokes',construction='DIP',tolerance='35',lang='en',image_filename='')
         rows,_=c.make_records(self.cfg,[['EXAMPLE-1','7','6.9','15.5']],[c.PN,'Inductance (mH)','DCR (mOhm)','Current (rated A)'])
