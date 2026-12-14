@@ -1,10 +1,10 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ITG 規格書型錄轉換器 V3.0.6</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ITG 規格書型錄轉換器 V3.0.7</title>
 <style>
 :root{--brand:#8b2942;--soft:#f6f2f4;--line:#e4d6dc;--bad:#b3261e;--ok:#426b1f}
-*{box-sizing:border-box}body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial;margin:0;background:#fafafa;color:#222}header{padding:20px 24px;border-bottom:1px solid #eee;background:white;display:flex;align-items:center;gap:14px}header b{font-size:22px;color:var(--brand)}h1{font-size:28px;margin:0}small{color:#666}main{max-width:1320px;margin:auto;padding:18px}section{background:white;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px}section h2{font-size:16px;margin:0 0 14px;color:var(--brand)}label{display:block;font-size:12px;margin:0 0 5px;color:#444;font-weight:600}input,select,textarea,button{font:inherit;border:1px solid #d2d2d2;border-radius:10px;padding:9px 11px;background:white}input:not([type=file]),select,textarea{width:100%}textarea{resize:vertical;font:12px ui-monospace,Consolas,monospace}button{cursor:pointer;font-weight:700}button.primary{background:var(--brand);color:white;border-color:var(--brand)}button.subtle{background:#f7f7f7}button:disabled{opacity:.45;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}.scroll{overflow:auto;max-height:360px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #eee;vertical-align:top;white-space:nowrap}th{position:sticky;top:0;background:#f4f5f7}.muted{color:#666;font-size:12px}#warnings{white-space:pre-wrap;color:#85541c;font-size:12px;max-height:220px;overflow:auto}.status{padding:10px 14px;background:#f2e8eb;border-radius:10px;overflow-wrap:anywhere;margin-bottom:16px}.bad{color:var(--bad)}.ok{color:var(--ok)}.required{border-color:var(--bad)!important;background:#fff5f5!important}.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#f0eef0;font-size:12px}.mapping-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.imgbox{border:1px dashed #ccc;border-radius:12px;padding:12px;background:#fff}.previewwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.canvasbox{width:400px}.canvasframe{width:400px;height:300px;background:linear-gradient(#f8f8f8,#f8f8f8);border:1px solid #ddd;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}.canvasframe canvas{width:400px;height:300px}.batchlist{list-style:none;padding:0;margin:0}.batchlist li{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;gap:12px}.hidden{display:none}@media(max-width:980px){.grid,.grid3{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.canvasbox,.canvasframe{width:100%}.canvasframe canvas{max-width:100%;height:auto}}@media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}}
+*{box-sizing:border-box}body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial;margin:0;background:#fafafa;color:#222}header{padding:20px 24px;border-bottom:1px solid #eee;background:white;display:flex;align-items:center;gap:14px}header b{font-size:22px;color:var(--brand)}h1{font-size:28px;margin:0}small{color:#666}main{max-width:1320px;margin:auto;padding:18px}section{background:white;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px}section h2{font-size:16px;margin:0 0 14px;color:var(--brand)}label{display:block;font-size:12px;margin:0 0 5px;color:#444;font-weight:600}input,select,textarea,button{font:inherit;border:1px solid #d2d2d2;border-radius:10px;padding:9px 11px;background:white}input:not([type=file]),select,textarea{width:100%}textarea{resize:vertical;font:12px ui-monospace,Consolas,monospace}button{cursor:pointer;font-weight:700}button.primary{background:var(--brand);color:white;border-color:var(--brand)}button.subtle{background:#f7f7f7}#skipImage[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:white}button:disabled{opacity:.45;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}.scroll{overflow:auto;max-height:360px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #eee;vertical-align:top;white-space:nowrap}th{position:sticky;top:0;background:#f4f5f7}.muted{color:#666;font-size:12px}#warnings{white-space:pre-wrap;color:#85541c;font-size:12px;max-height:220px;overflow:auto}.status{padding:10px 14px;background:#f2e8eb;border-radius:10px;overflow-wrap:anywhere;margin-bottom:16px}.bad{color:var(--bad)}.ok{color:var(--ok)}.required{border-color:var(--bad)!important;background:#fff5f5!important}.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#f0eef0;font-size:12px}.mapping-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.imgbox{border:1px dashed #ccc;border-radius:12px;padding:12px;background:#fff}.previewwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.canvasbox{width:400px}.canvasframe{width:400px;height:300px;background:linear-gradient(#f8f8f8,#f8f8f8);border:1px solid #ddd;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}.canvasframe canvas{width:400px;height:300px}.batchlist{list-style:none;padding:0;margin:0}.batchlist li{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;gap:12px}.hidden{display:none}@media(max-width:980px){.grid,.grid3{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.canvasbox,.canvasframe{width:100%}.canvasframe canvas{max-width:100%;height:auto}}@media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}}
 header{flex-wrap:wrap}.ui-language{margin-inline-start:auto}.ui-language select{min-width:92px;width:auto}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}@media(max-width:520px){header{padding:12px;gap:8px}header h1{font-size:17px}header b{font-size:18px}.ui-language select{min-width:0;padding:6px 8px}.previewwrap>div:last-child{min-width:0!important}.grid3>div{grid-column:1/-1!important}input[type=file]{max-width:100%}}
 </style>
-<body><header><b>ITG</b><div><h1 data-ui="title">規格書型錄轉換器</h1><small data-ui="edition">網頁版 · V3.0.6</small></div><div class="ui-language"><label for="uiLanguage" class="sr-only" data-ui="locale">介面語言</label><select id="uiLanguage"><option value="zh-Hant" lang="zh-Hant">中文</option><option value="en" lang="en">English</option></select></div></header><main>
+<body><header><b>ITG</b><div><h1 data-ui="title">規格書型錄轉換器</h1><small data-ui="edition">網頁版 · V3.0.7</small></div><div class="ui-language"><label for="uiLanguage" class="sr-only" data-ui="locale">介面語言</label><select id="uiLanguage"><option value="zh-Hant" lang="zh-Hant">中文</option><option value="en" lang="en">English</option></select></div></header><main>
 <div id="status" class="status" data-ui="ready">請選擇 PDF 開始。</div>
 <section><h2 data-ui="import">01／匯入資料</h2>
   <div class="two">
@@ -49,7 +49,7 @@ header{flex-wrap:wrap}.ui-language{margin-inline-start:auto}.ui-language select{
     <div class="canvasbox imgbox">
       <label data-ui="imagePreview">產品圖片預覽</label>
       <div class="canvasframe"><canvas id="canvas" width="400" height="300"></canvas></div>
-      <div class="bar"><span class="pill" id="imgname" data-ui="noImage">沒有圖片</span></div>
+      <div class="bar"><span class="pill" id="imgname" data-ui="noImage">沒有圖片</span><button id="skipImage" type="button" class="subtle" data-ui="skipImage" aria-pressed="false">不需圖片</button></div>
       <div id="projectionControls"><label for="scale" data-ui="scale">縮放（自動擷取圖）</label><input id="scale" type="range" min="60" max="140" value="100"></div>
       <div id="scaleHint" aria-live="polite"></div>
       <div class="bar"><button id="reextract" data-ui="reextract">重新擷取圖片</button><span id="imgwarn" class="muted"></span></div>
@@ -74,7 +74,7 @@ const $=id=>document.getElementById(id);
 const UI={
   "queuedFile": ["{0} · {1} PDFs remaining", "{0} · 待處理 PDF：{1} 份"],
   "title": ["Datasheet Catalog Converter", "規格書型錄轉換器"],
-  "edition": ["Web Edition · V3.0.6", "網頁版 · V3.0.6"],
+  "edition": ["Web Edition · V3.0.7", "網頁版 · V3.0.7"],
   "ready": ["Ready. Select a PDF to begin.", "請選擇 PDF 開始。"],
   "import": ["01 / Import", "01／匯入資料"],
   "datasheets": ["Datasheets (PDF, multiple allowed)", "規格書（PDF，可多選）"],
@@ -98,6 +98,8 @@ const UI={
   "review": ["04 / Review", "04／審核輸出"],
   "imagePreview": ["Product image preview", "產品圖片預覽"],
   "noImage": ["No image", "沒有圖片"],
+  "skipImage": ["No image needed", "不需圖片"],
+  "imageSkipped": ["No image will be exported for this series.", "此系列不匯出圖片。"],
   "scale": ["Scale (auto-extracted image)", "縮放（自動擷取圖）"],
   "reextract": ["Re-extract image", "重新擷取圖片"],
   "transparent": ["Transparent PNG, 400 × 300. Manual uploads get background removal without projection scaling.", "透明 PNG，400 × 300。手動上傳圖只去背，不套用投影縮放。"],
@@ -169,7 +171,7 @@ const UI={
   "noteManual": ["Notes: verify manually", "備註：請確認定義"],
   "notes": ["Notes:", "備註："]
 };
-const ZH_CATEGORIES=['電源模組','功率磁珠','模壓電感','共模扼流圈','PFC 扼流圈','諧振電感','變壓器','扁線電感','鼓型電感','環形電感','棒型扼流圈','鐵氧體磁珠','EMI 濾波器','小訊號電感','升壓與儲能電感','電抗器','無線充電線圈','Power Cube'];
+const ZH_CATEGORIES=['電源模組','組合式電感','一體成形電感','共模扼流圈','PFC 扼流圈','諧振電感','變壓器','扁線電感','鼓型電感','環形電感','棒型扼流圈','鐵氧體磁珠','EMI 濾波器','小訊號電感','升壓與儲能電感','電抗器','無線充電線圈','Power Cube'];
 const CATEGORY_ZH=Object.fromEntries('power-module power-bead molded-inductor common-mode-chokes pfc-chokes resonant-inductor transformer flat-wire-inductor drum-inductor toroidal-inductor rod-chokes ferrite-bead emi-filter small-signal-inductor boost-storage-inductor reactor wireless-charging-coil power-cube'.split(' ').map((k,i)=>[k,ZH_CATEGORIES[i]]));
 const LABEL_ZH={'Part Number':'料號','Inductance (nH)':'電感值 (nH)','Inductance (uH)':'電感值 (µH)','Inductance (mH)':'電感值 (mH)','DCR (Ohm)':'直流電阻 (Ω)','DCR (mOhm)':'直流電阻 (mΩ)','Current (rated A)':'額定電流 (A)'};
 const langSelect=$('uiLanguage');
@@ -184,7 +186,7 @@ const status=(k,...args)=>ui($('status'),k,...args);
 const rawStatus=text=>raw($('status'),text);
 function applyLocale(){
   document.documentElement.lang=uiLang;
-  document.title=uiLang==='en'?'ITG Catalog Converter V3.0.6':'ITG 規格書型錄轉換器 V3.0.6';
+  document.title=uiLang==='en'?'ITG Catalog Converter V3.0.7':'ITG 規格書型錄轉換器 V3.0.7';
   langSelect.value=uiLang;
   for(const el of document.querySelectorAll('[data-ui]')){
     if(bindings.has(el))el.textContent=bindings.get(el)();
@@ -203,7 +205,7 @@ langSelect.addEventListener('change',()=>{
 });
 applyLocale();
 
-let config,queue=[],batch=[],pending=null,dirty=false,current=null,sourceImage='',manualImage=false,origImage='',headerHints=[],activeFile=null,busy=false,summaryEdited=false,renderID=0,deriveID=0;
+let config,queue=[],batch=[],pending=null,dirty=false,current=null,sourceImage='',manualImage=false,skipImage=false,origImage='',headerHints=[],activeFile=null,busy=false,summaryEdited=false,renderID=0,deriveID=0;
 const categoryType=k=>config.cats[k]||'';
 const fields=[['lang','Language 語系'],['cat','Product category 大類'],['construction','Construction 結構'],['series','Series 系列'],['sub','Subcategory URL 次類網址（自動）'],['filename','Original PDF 原始檔名'],['tolerance','Tolerance %'],['length','Length max mm'],['width','Width max mm'],['height','Height max mm'],['rev','Revision'],['image_filename','Image filename']];
 function node(tag,text){let e=document.createElement(tag); if(text!==undefined)e.textContent=text; return e}
@@ -221,8 +223,8 @@ function setup(){
 }
 async function api(path,data){ let r=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); let j=await r.json(); if(!r.ok) throw Error(j.error||r.status); return j }
 function canDiscard(){ return !dirty || confirm(t('discard')) }
-function clearCurrent(keepQueue=true){ deriveID++;current=null; pending=null; dirty=false; summaryEdited=false; sourceImage=''; manualImage=false; origImage=''; headerHints=[]; $('source').value=''; $('rows').value=''; $('summary_desc').value=''; $('detailed_desc').value=''; $('mapping').replaceChildren(); $('preview').replaceChildren(); $('warnings').textContent=''; clearText($('imgwarn'),''); bind($('imgname'),'noImage'); clearText($('rowcount'),''); $('replaceImage').value=''; $('scale').value=100; renderCanvas(); if(!keepQueue){queue=[]; $('pdfs').value=''; clearText($('queue'),'');} for(let [id] of fields){ if(id==='lang') $('lang').value='all'; else if(id==='sub') $('sub').value=''; else $(id).value=''; invalid($(id),false) } }
-function loadExtracted(j){ clearCurrent(true); current=j; const cfg=j.cfg||{}; for(let [id] of fields){ if(id==='sub') continue; if($(id)) $(id).value=cfg[id]||'' } if(!$('lang').value) $('lang').value='all'; syncSeries(); $('source').value=j.text||''; $('rows').value=j.rows||''; $('summary_desc').value=cfg.summary_desc||''; $('detailed_desc').value=cfg.detailed_desc||cfg.features||''; origImage=j.image||''; sourceImage=origImage; clearText($('imgwarn'),j.image_warning||''); syncImageName(); headerHints=j.headers||[]; buildMapping(j.mapping||[]); renderCanvas(); dirty=true; status('loaded',cfg.filename||'PDF'); validateRequired(false); window.scrollTo({top:0,behavior:'smooth'}) }
+function clearCurrent(keepQueue=true){ deriveID++;current=null; pending=null; dirty=false; summaryEdited=false; sourceImage=''; manualImage=false; skipImage=false; origImage=''; headerHints=[]; $('source').value=''; $('rows').value=''; $('summary_desc').value=''; $('detailed_desc').value=''; $('mapping').replaceChildren(); $('preview').replaceChildren(); $('warnings').textContent=''; clearText($('imgwarn'),''); bind($('imgname'),'noImage'); clearText($('rowcount'),''); $('replaceImage').value=''; $('scale').value=100; renderCanvas(); if(!keepQueue){queue=[]; $('pdfs').value=''; clearText($('queue'),'');} for(let [id] of fields){ if(id==='lang') $('lang').value='all'; else if(id==='sub') $('sub').value=''; else $(id).value=''; invalid($(id),false) } }
+function loadExtracted(j){ const keepSkip=skipImage; clearCurrent(true); skipImage=keepSkip; current=j; const cfg=j.cfg||{}; for(let [id] of fields){ if(id==='sub') continue; if($(id)) $(id).value=cfg[id]||'' } if(!$('lang').value) $('lang').value='all'; syncSeries(); $('source').value=j.text||''; $('rows').value=j.rows||''; $('summary_desc').value=cfg.summary_desc||''; $('detailed_desc').value=cfg.detailed_desc||cfg.features||''; origImage=j.image||''; sourceImage=origImage; clearText($('imgwarn'),j.image_warning||''); syncImageName(); headerHints=j.headers||[]; buildMapping(j.mapping||[]); renderCanvas(); dirty=true; status('loaded',cfg.filename||'PDF'); validateRequired(false); window.scrollTo({top:0,behavior:'smooth'}) }
 function sourceRows(){ return $('rows').value.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.includes('\t')?l.split('\t'):l.trim().split(/\s+/)) }
 function mappingConflicts(){
   const selects=[...$('mapping').querySelectorAll('select')], counts=new Map();
@@ -250,9 +252,9 @@ function buildMapping(defaults=[]){
 }
 async function refreshDerived(){ const id=++deriveID;const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!sourceRows().length || !mapping.length) return; const cfg=collectCfg(); try{ let j=await api('/api/derive',{cfg,rows:$('rows').value,mapping});if(id!==deriveID)return;if(!summaryEdited)$('summary_desc').value=j.summary_desc||'';if(!$('detailed_desc').value)$('detailed_desc').value=j.detailed_desc||'';validateRequired(false); }catch(e){if(id===deriveID)status('deriveError',e.message); } }
 function collectCfg(){ let cfg={}; for(let [id] of fields) cfg[id]=$(id).value; cfg.summary_desc=$('summary_desc').value.trim(); cfg.detailed_desc=$('detailed_desc').value.trim(); cfg.asymmetric_source=!!(current&&current.cfg&&current.cfg.asymmetric_source); cfg.features=current?.cfg?.features||''; return cfg }
-function validateRequired(showMessage=true){ const cfg=collectCfg(); const req=['lang','cat','construction','series','filename','length','width','height','rev','summary_desc','detailed_desc']; let ok=true; req.forEach(id=>{ let el=$(id); let bad=!String(cfg[id]||'').trim() || (['length','width','height'].includes(id)&&!(Number(cfg[id])>0)); invalid(el,bad); if(bad) ok=false }); let tolBad=!/^\s*\d+(?:\.\d+)?\s*%?\s*$/.test(cfg.tolerance) && !([...$('mapping').querySelectorAll('select')].some(s=>s.value==='inductance_tolerance') && !cfg.tolerance); invalid($('tolerance'),tolBad); if(tolBad) ok=false; if(!sourceImage){if(showMessage)status('missingImage');ok=false} if(showMessage && !ok) status('required'); return ok }
+function validateRequired(showMessage=true){ const cfg=collectCfg(); const req=['lang','cat','construction','series','filename','length','width','height','rev','summary_desc','detailed_desc']; let ok=true; req.forEach(id=>{ let el=$(id); let bad=!String(cfg[id]||'').trim() || (['length','width','height'].includes(id)&&!(Number(cfg[id])>0)); invalid(el,bad); if(bad) ok=false }); let tolBad=!/^\s*\d+(?:\.\d+)?\s*%?\s*$/.test(cfg.tolerance) && !([...$('mapping').querySelectorAll('select')].some(s=>s.value==='inductance_tolerance') && !cfg.tolerance); invalid($('tolerance'),tolBad); if(tolBad) ok=false; if(!skipImage&&!sourceImage){if(showMessage)status('missingImage');ok=false} if(showMessage && !ok) status('required'); return ok }
 function readData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
-function syncImageName(){let rev=$('rev').value.trim().replaceAll('.','_'),ser=$('series').value.trim();let d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let part=t=>d.find(x=>x.type===t).value;let name=sourceImage&&/^[A-Za-z0-9_-]+$/.test(ser)&&/^[A-Za-z0-9_-]+$/.test(rev)?`${ser}_Series_REV_${rev}_${part('year')}${part('month')}${part('day')}.png`:'';$('image_filename').value=name;if(name)clearText($('imgname'),name);else bind($('imgname'),'noImage')}
+function syncImageName(){let rev=$('rev').value.trim().replaceAll('.','_'),ser=$('series').value.trim();let d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let part=t=>d.find(x=>x.type===t).value;let name=!skipImage&&sourceImage&&/^[A-Za-z0-9_-]+$/.test(ser)&&/^[A-Za-z0-9_-]+$/.test(rev)?`${ser}_Series_REV_${rev}_${part('year')}${part('month')}${part('day')}.png`:'';$('image_filename').value=name;if(name)clearText($('imgname'),name);else bind($('imgname'),skipImage?'skipImage':'noImage')}
 function selectNext(){if(busy||!queue.length){status('noPdfs');return}if(!canDiscard())return;clearCurrent(true);activeFile=queue.shift();$('filename').value=activeFile.name;bind($('queue'),'queuedFile',activeFile.name,queue.length);status('selected',activeFile.name)}
 async function runExtract(file){if(busy)return;if(file.size>25*1024*1024)throw Error(t('pdfTooLarge'));busy=true;try{status('reading',file.name);const data=await readData(file);const j=await api('/api/extract',{pdf:data.split(',')[1],filename:file.name});loadExtracted(j)}finally{busy=false}}
 async function convertCurrent(){if(!activeFile&&queue.length)selectNext();if(!activeFile){status('selectPdf');return}if(!canDiscard())return;await runExtract(activeFile)}
@@ -261,6 +263,11 @@ $('next').onclick=selectNext;
 $('convert').onclick=()=>convertCurrent().catch(e=>status('error',e.message));
 $('parse').onclick=()=>{if(activeFile&&canDiscard())runExtract(activeFile).catch(e=>rawStatus(e.message));else status('importPdf')};
 $('makemap').onclick=()=>{const old=[...$('mapping').querySelectorAll('select')].map(s=>s.value);buildMapping(old);invalidate();summaryEdited=false;refreshDerived()};
+$('skipImage').onclick=()=>{
+  const hasWork=dirty||!!current||!!pending||!!$('rows').value;
+  skipImage=!skipImage;
+  syncImageName();if(hasWork)invalidate();renderCanvas();
+};
 $('replaceImage').onchange=async()=>{
   const input=$('replaceImage'), file=input.files[0];
   if(!file)return;
@@ -283,9 +290,13 @@ $('reextract').onclick=()=>{sourceImage=origImage;manualImage=false;$('replaceIm
 async function renderCanvas(){
   const canvas=$('canvas'), ctx=canvas.getContext('2d'), id=++renderID;
   const hint=$('scaleHint');
-  $('projectionControls').hidden=manualImage;
+  $('projectionControls').hidden=manualImage||skipImage;
+  $('skipImage').setAttribute('aria-pressed',String(skipImage));
+  for(const id of ['replaceImage','clearImage','reextract']) $(id).disabled=skipImage;
+  $('imgwarn').hidden=skipImage;
   ctx.clearRect(0,0,400,300);
   clearText(hint);
+  if(skipImage){bind(hint,'imageSkipped');return '';}
   if(!sourceImage)return '';
   const image=new Image();
   image.src=sourceImage;
@@ -312,10 +323,10 @@ async function renderCanvas(){
   ctx.drawImage(image,(400-iw)/2,(300-ih)/2,iw,ih);
   return canvas.toDataURL('image/png');
 }
-async function submitReview(){ try{ const duplicates=mappingConflicts();if(duplicates.length){status('duplicateFields',duplicates.join(', '));return;} if(!summaryEdited)await refreshDerived();if(!validateRequired(true)) return; invalidate(); const cfg=collectCfg(); const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!cfg.image_filename)throw Error(t('badFilename'));const rendered=await renderCanvas();if(!rendered)throw Error($('scaleHint').textContent||t('missingImage'));const submittedRender=renderID;let j=await api('/api/convert',{cfg,rows:$('rows').value,mapping}); if(submittedRender!==renderID)return; if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('fixRequired'); return; } pending={records:j.records,cfg,scale:Number($('scale').value||100),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? [t('asymWarning')] : [])].join('\n'); const t=$('preview'); t.replaceChildren(); const idx=[0,1,3,4,5,6,12,13,14,17,...config.headers[1].map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',config.headers[1][i]||config.headers[0][i])); t.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i])); t.append(tr) } bind($('rowcount'),'records',j.records.length); $('add').disabled=false; $('addnext').disabled=false; dirty=false; status('reviewReady') } catch(e){ status('error',e.message) } }
+async function submitReview(){ try{ const duplicates=mappingConflicts();if(duplicates.length){status('duplicateFields',duplicates.join(', '));return;} if(!summaryEdited)await refreshDerived();if(!validateRequired(true)) return; invalidate(); const cfg=collectCfg(); const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!skipImage&&!cfg.image_filename)throw Error(t('badFilename'));const omitImage=skipImage;const rendered=await renderCanvas();if(omitImage!==skipImage)return;if(!omitImage&&!rendered)throw Error($('scaleHint').textContent||t('missingImage'));const submittedRender=renderID;let j=await api('/api/convert',{cfg,rows:$('rows').value,mapping}); if(submittedRender!==renderID)return; if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('fixRequired'); return; } pending={records:j.records,cfg,scale:Number($('scale').value||100),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? [t('asymWarning')] : [])].join('\n'); const t=$('preview'); t.replaceChildren(); const idx=[0,1,3,4,5,6,12,13,14,17,...config.headers[1].map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',config.headers[1][i]||config.headers[0][i])); t.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i])); t.append(tr) } bind($('rowcount'),'records',j.records.length); $('add').disabled=false; $('addnext').disabled=false; dirty=false; status('reviewReady') } catch(e){ status('error',e.message) } }
 $('review').onclick=submitReview;
-function renderBatch(){ const list=$('batchlist'); list.replaceChildren(); for(let [i,b] of batch.entries()){ let li=node('li'); let left=node('div'); left.append(node('b',b.cfg.series),formatBound(node('span'),()=> ' · '+t('batchRow',b.records.length)+' · '+(b.image_filename||t('noImage')))); let right=node('div'); let rm=bind(node('button'),'remove'); rm.onclick=()=>{batch.splice(i,1); renderBatch()}; right.append(rm); li.append(left,right); list.append(li) } const total=batch.reduce((n,b)=>n+b.records.length,0); bind($('batchcount'),'records',total); $('exportClass').disabled=!batch.length; $('exportCsv').disabled=!batch.length; $('exportZip').disabled=!batch.length }
-function addSeries(resetAfter=false){ if(!pending) return; let existing=new Set(batch.flatMap(b=>b.records.map(r=>r[0]+'|'+r[4]))); if(pending.records.some(r=>existing.has(r[0]+'|'+r[4]))){ status('duplicateUrl'); return } if(batch.some(b=>b.image_filename===pending.image_filename)){status('duplicateImage');return}batch.push(pending);pending=null;activeFile=null;clearCurrent(true);$('pdfs').value='';if(queue.length)bind($('queue'),'queueCount',queue.length);else clearText($('queue'));$('add').disabled=true;$('addnext').disabled=!queue.length;renderBatch();window.scrollTo({top:0,behavior:'smooth'});status(queue.length?'addedNext':'added') }
+function renderBatch(){ const list=$('batchlist'); list.replaceChildren(); for(let [i,b] of batch.entries()){ let li=node('li'); let left=node('div'); left.append(node('b',b.cfg.series),formatBound(node('span'),()=> ' · '+t('batchRow',b.records.length)+' · '+(b.image_filename||t('noImage')))); let right=node('div'); let rm=bind(node('button'),'remove'); rm.onclick=()=>{batch.splice(i,1); renderBatch()}; right.append(rm); li.append(left,right); list.append(li) } const total=batch.reduce((n,b)=>n+b.records.length,0); bind($('batchcount'),'records',total); $('exportClass').disabled=!batch.length; $('exportCsv').disabled=!batch.length; $('exportZip').disabled=!batch.some(b=>b.image&&b.image_filename) }
+function addSeries(resetAfter=false){ if(!pending) return; let existing=new Set(batch.flatMap(b=>b.records.map(r=>r[0]+'|'+r[4]))); if(pending.records.some(r=>existing.has(r[0]+'|'+r[4]))){ status('duplicateUrl'); return } if(pending.image_filename&&batch.some(b=>b.image_filename===pending.image_filename)){status('duplicateImage');return}batch.push(pending);pending=null;activeFile=null;clearCurrent(true);$('pdfs').value='';if(queue.length)bind($('queue'),'queueCount',queue.length);else clearText($('queue'));$('add').disabled=true;$('addnext').disabled=!queue.length;renderBatch();window.scrollTo({top:0,behavior:'smooth'});status(queue.length?'addedNext':'added') }
 $('add').onclick=()=>addSeries(false); $('addnext').onclick=()=>{if(pending)addSeries(true);else selectNext()};
 $('clearbatch').onclick=()=>{ if(confirm(t('confirmClear'))){ batch=[]; renderBatch() } };
 function downloadExport(blob, filename){
@@ -334,9 +345,11 @@ $('exportClass').onclick=async()=>{
 };
 $('exportCsv').onclick=()=>{
   const headers=[[...config.headers[0],'','',''],[...config.headers[1],'vin','vout','iout']];
+  const toleranceIndex=config.headers[1].indexOf('inductance_tolerance');
   const parts=batch.flatMap(b=>b.records.filter(row=>row[1]==='child').map(row=>{
     const data=[...row,'','',''];
     data[1]=''; data[2]=''; data[14]='';
+    if(toleranceIndex>=0) data[toleranceIndex]=String(data[toleranceIndex]??'').replace(/\s*[%％]\s*$/,'');
     return data;
   }));
   const csv='\ufeff'+[...headers,...parts].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n';

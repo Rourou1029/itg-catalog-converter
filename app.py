@@ -109,7 +109,7 @@ def class_workbook(series):
         if len(row) != c.N or row[1] != 'parent' or row[0] not in c.LANGS:
             raise ValueError('Expected a reviewed series record')
         image = item['image_filename']
-        if not image or image != Path(image).name or not image.lower().endswith('.png'):
+        if not isinstance(image, str) or (image and (image != Path(image).name or not image.lower().endswith('.png'))):
             raise ValueError('Expected a series PNG filename')
         detailed = row[13]
         if isinstance(detailed, str):
@@ -179,7 +179,7 @@ def application(env,start):
     path=env.get('PATH_INFO','/'); method=env.get('REQUEST_METHOD','GET'); status='200 OK'; content_type='application/json; charset=utf-8'
     try:
         if path=='/healthz' and method=='GET':
-            body=b'{"status":"ok","version":"3.0.6"}'
+            body=b'{"status":"ok","version":"3.0.7"}'
         elif path=='/' and method=='GET':
             content_type='text/html; charset=utf-8'; body=(ROOT/'index.html').read_bytes()
         elif path=='/api/config' and method=='GET':
