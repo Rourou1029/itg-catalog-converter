@@ -102,6 +102,23 @@ class HeaderAndDimensionTests(unittest.TestCase):
         h=c.header_without_footnote(page,table,0,'Isat14 (A) @25°C')
         self.assertEqual(h,'Isat1 (A) @25°C')
         self.assertEqual(c.current_target(h,{'1':{20}},set())[0],'isat2amps_25c_drop_20')
+    def test_raised_isat_ordinal_needs_corroborating_table_and_notes(self):
+        sat,_=c.current_definitions(CurrentDefinitionTests.NOTES)
+        raw=CurrentDefinitionTests.HEADERS[:]
+        clean=raw[:]
+        clean[4]='Isat (A) @25℃'
+        clean[5]='Isat2 (A) @75°C'
+        clean[6]='Isat3 (A) @100°C'
+        self.assertEqual(c.recover_isat_label(4,raw,clean,sat),raw[4])
+        self.assertEqual(c.current_target(raw[4],sat,set())[0],'isat2amps_25c_drop_20')
+        self.assertEqual(c.recover_isat_label(4,raw,clean,{'1':{20}}),clean[4])
+        raw[2]='Other reference'
+        self.assertEqual(c.recover_isat_label(4,raw,clean,sat),clean[4])
+
+    def test_features_alignment_preserves_words(self):
+        text='Features of Example Series:\n    • First line\n    • Second line\n    • Third line\n2. Electrical Characteristics'
+        self.assertEqual(c.extract_features(text),'• First line\n• Second line\n• Third line')
+
     def test_referenced_dimensions(self):
         from types import SimpleNamespace as NS
         text='Features of EXAMPLE Series:\n• Food Print 12.80 x 8.60/8.30mm max footprint.\n• Low profile 8.50/10.50mm max height.\n2. Electrical Characteristics'
