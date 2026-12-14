@@ -1,95 +1,228 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ITG Catalog Converter V3.0.5</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ITG 規格書型錄轉換器 V3.0.6</title>
 <style>
 :root{--brand:#8b2942;--soft:#f6f2f4;--line:#e4d6dc;--bad:#b3261e;--ok:#426b1f}
 *{box-sizing:border-box}body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial;margin:0;background:#fafafa;color:#222}header{padding:20px 24px;border-bottom:1px solid #eee;background:white;display:flex;align-items:center;gap:14px}header b{font-size:22px;color:var(--brand)}h1{font-size:28px;margin:0}small{color:#666}main{max-width:1320px;margin:auto;padding:18px}section{background:white;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px}section h2{font-size:16px;margin:0 0 14px;color:var(--brand)}label{display:block;font-size:12px;margin:0 0 5px;color:#444;font-weight:600}input,select,textarea,button{font:inherit;border:1px solid #d2d2d2;border-radius:10px;padding:9px 11px;background:white}input:not([type=file]),select,textarea{width:100%}textarea{resize:vertical;font:12px ui-monospace,Consolas,monospace}button{cursor:pointer;font-weight:700}button.primary{background:var(--brand);color:white;border-color:var(--brand)}button.subtle{background:#f7f7f7}button:disabled{opacity:.45;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}.scroll{overflow:auto;max-height:360px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #eee;vertical-align:top;white-space:nowrap}th{position:sticky;top:0;background:#f4f5f7}.muted{color:#666;font-size:12px}#warnings{white-space:pre-wrap;color:#85541c;font-size:12px;max-height:220px;overflow:auto}.status{padding:10px 14px;background:#f2e8eb;border-radius:10px;overflow-wrap:anywhere;margin-bottom:16px}.bad{color:var(--bad)}.ok{color:var(--ok)}.required{border-color:var(--bad)!important;background:#fff5f5!important}.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#f0eef0;font-size:12px}.mapping-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.imgbox{border:1px dashed #ccc;border-radius:12px;padding:12px;background:#fff}.previewwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.canvasbox{width:400px}.canvasframe{width:400px;height:300px;background:linear-gradient(#f8f8f8,#f8f8f8);border:1px solid #ddd;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}.canvasframe canvas{width:400px;height:300px}.batchlist{list-style:none;padding:0;margin:0}.batchlist li{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;gap:12px}.hidden{display:none}@media(max-width:980px){.grid,.grid3{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.canvasbox,.canvasframe{width:100%}.canvasframe canvas{max-width:100%;height:auto}}@media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}}
+header{flex-wrap:wrap}.ui-language{margin-inline-start:auto}.ui-language select{min-width:92px;width:auto}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}@media(max-width:520px){header{padding:12px;gap:8px}header h1{font-size:17px}header b{font-size:18px}.ui-language select{min-width:0;padding:6px 8px}.previewwrap>div:last-child{min-width:0!important}.grid3>div{grid-column:1/-1!important}input[type=file]{max-width:100%}}
 </style>
-<body><header><b>ITG</b><div><h1>Datasheet Catalog Converter</h1><small>Web Edition · V3.0.5</small></div></header><main>
-<div id="status" class="status">Ready · 請選擇 PDF</div>
-<section><h2>01 / Import · 匯入資料</h2>
+<body><header><b>ITG</b><div><h1 data-ui="title">規格書型錄轉換器</h1><small data-ui="edition">網頁版 · V3.0.6</small></div><div class="ui-language"><label for="uiLanguage" class="sr-only" data-ui="locale">介面語言</label><select id="uiLanguage"><option value="zh-Hant" lang="zh-Hant">中文</option><option value="en" lang="en">English</option></select></div></header><main>
+<div id="status" class="status" data-ui="ready">請選擇 PDF 開始。</div>
+<section><h2 data-ui="import">01／匯入資料</h2>
   <div class="two">
     <div>
-      <label>Datasheets (PDF, multiple) · 規格書</label>
+      <label for="pdfs" data-ui="datasheets">規格書（PDF，可多選）</label>
       <input type="file" id="pdfs" accept=".pdf" multiple>
-      <div class="bar"><button id="next">Next PDF</button><button id="convert" class="primary">Convert 生成</button><span id="queue" class="muted"></span></div>
+      <div class="bar"><button id="next" data-ui="next">下一份 PDF</button><button id="convert" class="primary" data-ui="convert">轉換</button><span id="queue" class="muted"></span></div>
     </div>
     <div>
-      <label>Manual product image (optional) · 手動產品圖片（擷取失敗時可上傳）</label>
+      <label for="replaceImage" data-ui="manualImage">手動上傳產品圖（選填，可替換擷取圖）</label>
       <input id="replaceImage" type="file" accept="image/png,image/webp,image/jpeg">
-      <div class="bar"><span id="imageinfo" class="muted">PNG 透明背景，400×300 輸出</span><button id="clearImage" class="subtle">Clear 清除</button></div>
+      <div class="bar"><span id="imageinfo" class="muted" data-ui="imageInfo">輸出：透明 PNG，400 × 300</span><button id="clearImage" class="subtle" data-ui="clear">清除圖片</button></div>
     </div>
   </div>
 </section>
-<section><h2>02 / Series Settings · 系列設定</h2>
+<section><h2 data-ui="settings">02／系列設定</h2>
   <div class="grid" id="settings"></div>
   <div class="grid3" style="margin-top:12px">
-    <div style="grid-column:span 3"><label>內頁簡述 description</label><input id="summary_desc"></div>
-    <div style="grid-column:span 3"><label>Detailed Description 詳細說明</label><textarea id="detailed_desc" rows="4"></textarea></div>
+    <div style="grid-column:span 3"><label for="summary_desc" data-ui="summary">內頁簡述</label><input id="summary_desc"></div>
+    <div style="grid-column:span 3"><label for="detailed_desc" data-ui="detailed">詳細說明</label><textarea id="detailed_desc" rows="4"></textarea></div>
   </div>
-  <p class="muted">必填欄位未填會標紅且無法送出。非對稱 tolerance 需人工填寫。</p>
-  <h3>Electrical table mapping · 電氣表格欄位對應</h3>
+  <p class="muted" data-ui="requiredHint">必填欄位未填會標紅且無法送出。非對稱公差須手動填寫。</p>
+  <h3 data-ui="mapping">電氣表格欄位對應</h3>
   <div class="two">
     <div>
-      <label>PDF source text · 原文</label>
+      <label for="source" data-ui="source">PDF 原文</label>
       <textarea id="source" rows="12"></textarea>
-      <div class="bar"><button id="parse">Extract again 重新擷取</button></div>
+      <div class="bar"><button id="parse" data-ui="extract">重新擷取</button></div>
     </div>
     <div>
-      <label>Source rows · 擷取表格（含自動辨識欄位）</label>
+      <label for="rows" data-ui="rows">擷取表格（含自動辨識欄位）</label>
       <textarea id="rows" rows="12"></textarea>
-      <div class="bar"><button id="makemap">Refresh mapping 更新欄位對應</button></div>
+      <div class="bar"><button id="makemap" data-ui="refreshMap">更新欄位對應</button></div>
       <div id="mapping" class="mapping-grid"></div>
     </div>
   </div>
-</section><section><h2>03 / Confirm · 確認規格</h2>
-  <div class="bar"><button class="primary" id="review">Submit 送出</button><span class="muted">確認上述內容皆正確即可送出</span></div>
+</section><section><h2 data-ui="confirm">03／確認規格</h2>
+  <div class="bar"><button class="primary" id="review" data-ui="submit">送出</button><span class="muted" data-ui="confirmHint">請確認上述內容皆正確後再送出。</span></div>
 </section>
-<section><h2>04 / Review · 審核輸出</h2>
+<section><h2 data-ui="review">04／審核輸出</h2>
   <div class="previewwrap">
     <div class="canvasbox imgbox">
-      <label>Product image preview · 產品圖片預覽</label>
+      <label data-ui="imagePreview">產品圖片預覽</label>
       <div class="canvasframe"><canvas id="canvas" width="400" height="300"></canvas></div>
-      <div class="bar"><span class="pill" id="imgname">No image</span></div>
-      <div id="projectionControls"><label>Scale 縮放（自動擷取圖）</label><input id="scale" type="range" min="60" max="140" value="100"></div>
+      <div class="bar"><span class="pill" id="imgname" data-ui="noImage">沒有圖片</span></div>
+      <div id="projectionControls"><label for="scale" data-ui="scale">縮放（自動擷取圖）</label><input id="scale" type="range" min="60" max="140" value="100"></div>
       <div id="scaleHint" aria-live="polite"></div>
-      <div class="bar"><button id="reextract">重新擷取</button><span id="imgwarn" class="muted"></span></div>
-      <div class="muted">透明 PNG 400 × 300。手動上傳圖只去背，不套用投影比例。</div>
+      <div class="bar"><button id="reextract" data-ui="reextract">重新擷取圖片</button><span id="imgwarn" class="muted"></span></div>
+      <div class="muted" data-ui="transparent">透明 PNG，400 × 300。手動上傳圖只去背，不套用投影縮放。</div>
     </div>
     <div style="flex:1;min-width:300px">
       <div id="warnings"></div>
       <div class="scroll"><table id="preview"></table></div>
-      <div class="bar"><button class="primary" id="add" disabled>新增此系列</button><button id="addnext" disabled>新增下一個系列</button><span id="rowcount" class="muted"></span></div>
+      <div class="bar"><button class="primary" id="add" disabled data-ui="add">新增此系列</button><button id="addnext" disabled data-ui="addNext">新增下一個系列</button><span id="rowcount" class="muted"></span></div>
     </div>
   </div>
 </section>
-<section><h2>05 / Batch Export · 批次輸出</h2>
+<section><h2 data-ui="batch">05／批次輸出</h2>
   <ul id="batchlist" class="batchlist"></ul>
-  <div class="bar"><button class="primary" id="exportClass" disabled>Download class_export.xlsx</button><button class="primary" id="exportCsv" disabled>Download data_export.csv</button><button class="primary" id="exportZip" disabled>Download Images ZIP</button><button id="clearbatch">Clear batch 清空</button><span id="batchcount" class="muted">0 records</span></div>
-  <small>完成新增一個或多個規格書後，可批次輸出 CSV file 與圖片 zip 檔。</small>
+  <div class="bar"><button class="primary" id="exportClass" disabled data-ui="exportClass">下載 class_export.xlsx</button><button class="primary" id="exportCsv" disabled data-ui="exportCsv">下載 data_export.csv</button><button class="primary" id="exportZip" disabled data-ui="exportZip">下載圖片 ZIP</button><button id="clearbatch" data-ui="clearBatch">清空批次</button><span id="batchcount" class="muted" data-ui="records">{0} 筆資料</span></div>
+  <small data-ui="exportHint">新增至少一個系列即可下載 XLSX、CSV 和圖片 ZIP。</small>
 </section>
 </main>
 <script>
 'use strict';
-const $=id=>document.getElementById(id); const status=s=>$('status').textContent=s;
+const $=id=>document.getElementById(id);
+const UI={
+  "queuedFile": ["{0} · {1} PDFs remaining", "{0} · 待處理 PDF：{1} 份"],
+  "title": ["Datasheet Catalog Converter", "規格書型錄轉換器"],
+  "edition": ["Web Edition · V3.0.6", "網頁版 · V3.0.6"],
+  "ready": ["Ready. Select a PDF to begin.", "請選擇 PDF 開始。"],
+  "import": ["01 / Import", "01／匯入資料"],
+  "datasheets": ["Datasheets (PDF, multiple allowed)", "規格書（PDF，可多選）"],
+  "next": ["Next PDF", "下一份 PDF"],
+  "convert": ["Convert", "轉換"],
+  "manualImage": ["Manual product image (optional)", "手動上傳產品圖（選填，可替換擷取圖）"],
+  "imageInfo": ["Output: transparent PNG, 400 × 300", "輸出：透明 PNG，400 × 300"],
+  "clear": ["Clear image", "清除圖片"],
+  "settings": ["02 / Series settings", "02／系列設定"],
+  "summary": ["Short description", "內頁簡述"],
+  "detailed": ["Detailed description", "詳細說明"],
+  "requiredHint": ["Required fields are highlighted if missing. Enter asymmetric tolerance manually.", "必填欄位未填會標紅且無法送出。非對稱公差須手動填寫。"],
+  "mapping": ["Electrical table mapping", "電氣表格欄位對應"],
+  "source": ["PDF source text", "PDF 原文"],
+  "extract": ["Extract again", "重新擷取"],
+  "rows": ["Source rows (with automatically detected fields)", "擷取表格（含自動辨識欄位）"],
+  "refreshMap": ["Refresh field mapping", "更新欄位對應"],
+  "confirm": ["03 / Confirm", "03／確認規格"],
+  "submit": ["Submit", "送出"],
+  "confirmHint": ["Check the details above before submitting.", "請確認上述內容皆正確後再送出。"],
+  "review": ["04 / Review", "04／審核輸出"],
+  "imagePreview": ["Product image preview", "產品圖片預覽"],
+  "noImage": ["No image", "沒有圖片"],
+  "scale": ["Scale (auto-extracted image)", "縮放（自動擷取圖）"],
+  "reextract": ["Re-extract image", "重新擷取圖片"],
+  "transparent": ["Transparent PNG, 400 × 300. Manual uploads get background removal without projection scaling.", "透明 PNG，400 × 300。手動上傳圖只去背，不套用投影縮放。"],
+  "add": ["Add this series", "新增此系列"],
+  "addNext": ["Add next series", "新增下一個系列"],
+  "batch": ["05 / Batch export", "05／批次輸出"],
+  "exportClass": ["Download class_export.xlsx", "下載 class_export.xlsx"],
+  "exportCsv": ["Download data_export.csv", "下載 data_export.csv"],
+  "exportZip": ["Download image ZIP", "下載圖片 ZIP"],
+  "clearBatch": ["Clear batch", "清空批次"],
+  "records": ["{0} records", "{0} 筆資料"],
+  "exportHint": ["Add at least one series to download the XLSX, CSV, and image ZIP.", "新增至少一個系列即可下載 XLSX、CSV 和圖片 ZIP。"],
+  "locale": ["Interface language", "介面語言"],
+  "field_lang": ["Export languages", "匯出語系"],
+  "field_cat": ["Product category", "產品大類"],
+  "field_construction": ["Construction", "結構"],
+  "field_series": ["Series", "系列"],
+  "field_sub": ["Subcategory URL (automatic)", "次類網址（自動）"],
+  "field_filename": ["Original PDF filename", "PDF 原始檔名"],
+  "field_tolerance": ["Tolerance (%)", "公差（%）"],
+  "field_length": ["Max. length (mm)", "最大長度（mm）"],
+  "field_width": ["Max. width (mm)", "最大寬度（mm）"],
+  "field_height": ["Max. height (mm)", "最大高度（mm）"],
+  "field_rev": ["Revision", "版次"],
+  "field_image_filename": ["Image filename", "圖片檔名"],
+  "all": ["All languages", "全選"],
+  "choose": ["Choose", "請選擇"],
+  "dirty": ["Submit required", "需重新送出"],
+  "discard": ["Discard edits that have not been added to the batch?", "要放棄尚未加入批次的修改嗎？"],
+  "loaded": ["{0} · Data extracted. Review the fields before submitting.", "{0} · 已擷取資料，請確認欄位後送出。"],
+  "duplicateTip": ["Two source columns map to the same output field.", "兩個來源欄對應到同一輸出欄。"],
+  "ignoreTip": ["This column will not be exported.", "不匯出此欄。"],
+  "ignore": ["(ignore)", "（略過）"],
+  "column": ["Column {0}", "第 {0} 欄"],
+  "deriveError": ["Description: {0}", "簡述：{0}"],
+  "missingImage": ["Add a product image first.", "請先補上產品圖片。"],
+  "required": ["Fill in the required fields (in red) and add a product image.", "請補齊必填欄位（紅框）及產品圖片。"],
+  "queueCount": ["{0} PDFs remaining", "待處理 PDF：{0} 份"],
+  "selected": ["Selected {0}. Click Convert to continue.", "已選擇 {0}。按「轉換」繼續。"],
+  "reading": ["Reading {0}", "讀取中：{0}"],
+  "noPdfs": ["No PDFs remaining.", "沒有待處理的 PDF。"],
+  "selectPdf": ["Select at least one PDF first.", "請先選擇至少一份 PDF。"],
+  "importPdf": ["Import a PDF first.", "請先匯入 PDF。"],
+  "error": ["Error: {0}", "錯誤：{0}"],
+  "pdfTooLarge": ["The PDF exceeds 25 MB.", "PDF 超過 25 MB。"],
+  "checkingImage": ["Checking replacement image.", "正在檢查替換圖片。"],
+  "imageTooLarge": ["Image must be smaller than 5 MB.", "圖片大小須小於 5 MB。"],
+  "manualImageUsed": ["Using the manually uploaded image.", "使用手動上傳的圖片。"],
+  "replaceError": ["Replace the product image: {0}", "請手動替換產品圖：{0}"],
+  "unreadableImage": ["Cannot read the product image.", "無法讀取產品圖。"],
+  "blankImage": ["The image has no visible pixels. Upload a replacement.", "圖片沒有可見像素，請手動替換。"],
+  "imageFit": ["Background removed. The original exceeds 400 × 300 and was scaled down proportionally to fit.", "已去背。原圖超過 400 × 300，僅等比例縮小以符合輸出格式。"],
+  "imageKept": ["Background removed. No enlargement or projection scaling.", "已去背，未放大，也未套用投影縮放。"],
+  "duplicateFields": ["Duplicate mappings: {0}. Keep one source for each output field and set the others to (ignore).", "重複對應：{0}。請保留要匯出的欄位，其餘選「略過」。"],
+  "badFilename": ["The series or revision cannot be used in the image filename.", "系列名稱或版次不符合圖片檔名格式。"],
+  "fixRequired": ["Correct the required fields first.", "請先修正必填欄位。"],
+  "asymWarning": ["Tolerance is asymmetric and currently blank; please verify manually.", "公差不對稱，已留白，請手動確認。"],
+  "reviewReady": ["Review ready. You can add the series to the batch.", "已完成審核，可加入批次。"],
+  "remove": ["Remove", "移除"],
+  "batchRow": ["{0} rows", "{0} 列"],
+  "duplicateUrl": ["Duplicate language and URL. Remove the existing series first.", "語系與網址重複，請先移除舊系列。"],
+  "duplicateImage": ["Duplicate image filename. Remove the existing series first.", "圖片檔名重複，請先移除舊系列。"],
+  "addedNext": ["Series added. Click Next PDF to continue.", "已加入批次，請按「下一份 PDF」繼續。"],
+  "added": ["Series added. Select another PDF or download the batch.", "已加入批次，可選擇新 PDF 或下載。"],
+  "confirmClear": ["Clear the batch?", "要清空批次嗎？"],
+  "classError": ["Class export failed: {0}", "類別匯出失敗：{0}"],
+  "noImages": ["No images in the batch.", "批次內沒有圖片。"],
+  "zipError": ["ZIP export failed: {0}", "圖片 ZIP 匯出失敗：{0}"],
+  "noteManual": ["Notes: verify manually", "備註：請確認定義"],
+  "notes": ["Notes:", "備註："]
+};
+const ZH_CATEGORIES=['電源模組','功率磁珠','模壓電感','共模扼流圈','PFC 扼流圈','諧振電感','變壓器','扁線電感','鼓型電感','環形電感','棒型扼流圈','鐵氧體磁珠','EMI 濾波器','小訊號電感','升壓與儲能電感','電抗器','無線充電線圈','Power Cube'];
+const CATEGORY_ZH=Object.fromEntries('power-module power-bead molded-inductor common-mode-chokes pfc-chokes resonant-inductor transformer flat-wire-inductor drum-inductor toroidal-inductor rod-chokes ferrite-bead emi-filter small-signal-inductor boost-storage-inductor reactor wireless-charging-coil power-cube'.split(' ').map((k,i)=>[k,ZH_CATEGORIES[i]]));
+const LABEL_ZH={'Part Number':'料號','Inductance (nH)':'電感值 (nH)','Inductance (uH)':'電感值 (µH)','Inductance (mH)':'電感值 (mH)','DCR (Ohm)':'直流電阻 (Ω)','DCR (mOhm)':'直流電阻 (mΩ)','Current (rated A)':'額定電流 (A)'};
+const langSelect=$('uiLanguage');
+let uiLang='zh-Hant';
+try{const saved=localStorage.getItem('itg-ui-language');uiLang=saved==='en'||saved==='zh-Hant'?saved:(navigator.language.toLowerCase().startsWith('en')?'en':'zh-Hant')}catch{}
+const t=(k,...args)=>UI[k][uiLang==='en'?0:1].replace(/\{(\d+)\}/g,(_,n)=>String(args[n]??''));
+const bindings=new WeakMap(),titles=new WeakMap();
+function ui(el,k,...args){bindings.set(el,()=>t(k,...args));el.textContent=t(k,...args);return el;}
+function formatted(el,render){bindings.set(el,render);el.textContent=render();return el;}
+function raw(el,text){bindings.delete(el);el.textContent=text;}
+const status=(k,...args)=>ui($('status'),k,...args);
+const rawStatus=text=>raw($('status'),text);
+function applyLocale(){
+  document.documentElement.lang=uiLang;
+  document.title=uiLang==='en'?'ITG Catalog Converter V3.0.6':'ITG 規格書型錄轉換器 V3.0.6';
+  langSelect.value=uiLang;
+  for(const el of document.querySelectorAll('[data-ui]')){
+    if(bindings.has(el))el.textContent=bindings.get(el)();
+    else if(!el.dataset.uiTouched){el.textContent=t(el.dataset.ui,...(el.id==='batchcount'?[0]:[]))}
+  }
+  for(const el of document.querySelectorAll('[data-ui-bound]'))if(bindings.has(el))el.textContent=bindings.get(el)();
+  for(const el of document.querySelectorAll('#mapping select'))if(titles.has(el))el.title=t(titles.get(el));
+}
+function bind(el,k,...args){el.dataset.uiBound='';return ui(el,k,...args);}
+function formatBound(el,render){el.dataset.uiBound='';return formatted(el,render);}
+function clearText(el,text=''){if(el.dataset.ui)el.dataset.uiTouched='true';raw(el,text);}
+langSelect.addEventListener('change',()=>{
+  uiLang=langSelect.value==='en'?'en':'zh-Hant';
+  try{localStorage.setItem('itg-ui-language',uiLang)}catch{}
+  applyLocale();
+});
+applyLocale();
+
 let config,queue=[],batch=[],pending=null,dirty=false,current=null,sourceImage='',manualImage=false,origImage='',headerHints=[],activeFile=null,busy=false,summaryEdited=false,renderID=0,deriveID=0;
 const categoryType=k=>config.cats[k]||'';
 const fields=[['lang','Language 語系'],['cat','Product category 大類'],['construction','Construction 結構'],['series','Series 系列'],['sub','Subcategory URL 次類網址（自動）'],['filename','Original PDF 原始檔名'],['tolerance','Tolerance %'],['length','Length max mm'],['width','Width max mm'],['height','Height max mm'],['rev','Revision'],['image_filename','Image filename']];
 function node(tag,text){let e=document.createElement(tag); if(text!==undefined)e.textContent=text; return e}
-function opts(el,arr){for(let [v,l] of arr){let o=node('option',l);o.value=v;el.append(o)}}
+function opts(el,arr){for(let [v,l] of arr){let o=node('option');o.value=v;if(typeof l==='function')formatBound(o,l);else if(l==='all'||l==='choose')bind(o,l);else o.textContent=l;el.append(o)}}
 function invalid(el,bad=true){ if(!el)return; el.classList.toggle('required',bad) }
 function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'')}
 function syncSeries(){ $('sub').value=slug($('series').value) }
 function fileBaseName(path){ return String(path||'').split(/[\\/]/).pop() }
-function invalidate(){ pending=null; $('add').disabled=true; $('addnext').disabled=true; dirty=true; $('rowcount').textContent='Submit required / 需重新送出'; $('preview').replaceChildren(); $('warnings').textContent='' }
+function invalidate(){ pending=null; $('add').disabled=true; $('addnext').disabled=true; dirty=true; bind($('rowcount'),'dirty'); $('preview').replaceChildren(); $('warnings').textContent='' }
 function setup(){
-  for(let [id,label] of fields){let d=node('div'); d.append(node('label',label)); let el=node(['lang','cat','construction'].includes(id)?'select':'input'); el.id=id; if(id==='lang') opts(el,[['all','All 全選'],...config.langs.map(x=>[x,x])]); if(id==='cat') opts(el,[['','Choose 選擇'],...Object.entries(config.cats).map(([k,v])=>[k,v+' · '+k])]); if(id==='construction') opts(el,[['','Choose 選擇'],['SMD','SMD'],['DIP','DIP']]); if(id==='sub'||id==='image_filename') el.readOnly=true; d.append(el); $('settings').append(d); el.addEventListener('input',()=>{ if(id==='series') syncSeries(); if(['series','rev'].includes(id)) syncImageName(); if(['cat','construction','tolerance'].includes(id)){summaryEdited=false;refreshDerived();} if(['length','width','height'].includes(id)) renderCanvas(); invalidate(); validateRequired(false);}) }
+  for(let [id,label] of fields){let d=node('div'); const fieldLabel=bind(node('label'),'field_'+id);fieldLabel.htmlFor=id;d.append(fieldLabel); let el=node(['lang','cat','construction'].includes(id)?'select':'input'); el.id=id; if(id==='lang') opts(el,[['all','all'],...config.langs.map(x=>[x,x])]); if(id==='cat') opts(el,[['','choose'],...Object.entries(config.cats).map(([k,v])=>[k,()=>((uiLang==='en'?v:CATEGORY_ZH[k]||v)+' · '+k)])]); if(id==='construction') opts(el,[['','choose'],['SMD','SMD'],['DIP','DIP']]); if(id==='sub'||id==='image_filename') el.readOnly=true; d.append(el); $('settings').append(d); el.addEventListener('input',()=>{ if(id==='series') syncSeries(); if(['series','rev'].includes(id)) syncImageName(); if(['cat','construction','tolerance'].includes(id)){summaryEdited=false;refreshDerived();} if(['length','width','height'].includes(id)) renderCanvas(); invalidate(); validateRequired(false);}) }
   for(let id of ['source','rows','summary_desc','detailed_desc']) $(id).addEventListener('input',()=>{if(id==='summary_desc'){summaryEdited=true;deriveID++;}invalidate();validateRequired(false);if(id==='rows'){summaryEdited=false;refreshDerived()}})
   $('scale').addEventListener('input',()=>{invalidate();renderCanvas()})
-  status('Ready · 請選擇 PDF')
+  status('ready')
 }
 async function api(path,data){ let r=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); let j=await r.json(); if(!r.ok) throw Error(j.error||r.status); return j }
-function canDiscard(){ return !dirty || confirm('Discard current edits? 放棄目前未加入批次的修改？') }
-function clearCurrent(keepQueue=true){ deriveID++;current=null; pending=null; dirty=false; summaryEdited=false; sourceImage=''; manualImage=false; origImage=''; headerHints=[]; $('source').value=''; $('rows').value=''; $('summary_desc').value=''; $('detailed_desc').value=''; $('mapping').replaceChildren(); $('preview').replaceChildren(); $('warnings').textContent=''; $('imgwarn').textContent=''; $('imgname').textContent='No image'; $('rowcount').textContent=''; $('replaceImage').value=''; $('scale').value=100; renderCanvas(); if(!keepQueue){queue=[]; $('pdfs').value=''; $('queue').textContent='';} for(let [id] of fields){ if(id==='lang') $('lang').value='all'; else if(id==='sub') $('sub').value=''; else $(id).value=''; invalid($(id),false) } }
-function loadExtracted(j){ clearCurrent(true); current=j; const cfg=j.cfg||{}; for(let [id] of fields){ if(id==='sub') continue; if($(id)) $(id).value=cfg[id]||'' } if(!$('lang').value) $('lang').value='all'; syncSeries(); $('source').value=j.text||''; $('rows').value=j.rows||''; $('summary_desc').value=cfg.summary_desc||''; $('detailed_desc').value=cfg.detailed_desc||cfg.features||''; origImage=j.image||''; sourceImage=origImage; $('imgwarn').textContent=j.image_warning||''; syncImageName(); headerHints=j.headers||[]; buildMapping(j.mapping||[]); renderCanvas(); dirty=true; status((cfg.filename||'PDF')+' · 已自動帶入 02 與 03，請確認後送出'); validateRequired(false); window.scrollTo({top:0,behavior:'smooth'}) }
+function canDiscard(){ return !dirty || confirm(t('discard')) }
+function clearCurrent(keepQueue=true){ deriveID++;current=null; pending=null; dirty=false; summaryEdited=false; sourceImage=''; manualImage=false; origImage=''; headerHints=[]; $('source').value=''; $('rows').value=''; $('summary_desc').value=''; $('detailed_desc').value=''; $('mapping').replaceChildren(); $('preview').replaceChildren(); $('warnings').textContent=''; clearText($('imgwarn'),''); bind($('imgname'),'noImage'); clearText($('rowcount'),''); $('replaceImage').value=''; $('scale').value=100; renderCanvas(); if(!keepQueue){queue=[]; $('pdfs').value=''; clearText($('queue'),'');} for(let [id] of fields){ if(id==='lang') $('lang').value='all'; else if(id==='sub') $('sub').value=''; else $(id).value=''; invalid($(id),false) } }
+function loadExtracted(j){ clearCurrent(true); current=j; const cfg=j.cfg||{}; for(let [id] of fields){ if(id==='sub') continue; if($(id)) $(id).value=cfg[id]||'' } if(!$('lang').value) $('lang').value='all'; syncSeries(); $('source').value=j.text||''; $('rows').value=j.rows||''; $('summary_desc').value=cfg.summary_desc||''; $('detailed_desc').value=cfg.detailed_desc||cfg.features||''; origImage=j.image||''; sourceImage=origImage; clearText($('imgwarn'),j.image_warning||''); syncImageName(); headerHints=j.headers||[]; buildMapping(j.mapping||[]); renderCanvas(); dirty=true; status('loaded',cfg.filename||'PDF'); validateRequired(false); window.scrollTo({top:0,behavior:'smooth'}) }
 function sourceRows(){ return $('rows').value.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.includes('\t')?l.split('\t'):l.trim().split(/\s+/)) }
 function mappingConflicts(){
   const selects=[...$('mapping').querySelectorAll('select')], counts=new Map();
@@ -100,63 +233,63 @@ function mappingConflicts(){
     const ignored=s.value==='(ignore)';
     const duplicate=!ignored&&conflicts.includes(target(s));
     invalid(s,duplicate);
-    s.title=duplicate?'兩個來源欄對應到同一輸出欄':ignored?'不匯出此欄':'';
+    const tip=duplicate?'duplicateTip':ignored?'ignoreTip':null;if(tip)titles.set(s,tip);else titles.delete(s);s.title=tip?t(tip):'';
   }
   return conflicts;
 }
 function buildMapping(defaults=[]){
   const n=Math.max(0,...sourceRows().map(r=>r.length)); $('mapping').replaceChildren();
   for(let i=0;i<n;i++){
-    const d=node('div'), label=headerHints[i]||('Column '+(i+1)), s=node('select');
-    d.append(node('label',label)); s.dataset.sourceLabel=label;
-    opts(s,config.fields.map(f=>[f,f])); s.value=defaults[i] || (i===0?'Part Number':'(ignore)');
-    s.onchange=()=>{mappingConflicts();invalidate();summaryEdited=false;refreshDerived().catch(e=>status(e.message))};
+    const d=node('div'), label=headerHints[i], s=node('select');
+    d.append(label?formatBound(node('label'),()=>label.replace('Notes: verify manually / 請確認定義',t('noteManual')).replace(/^(.+ · )Notes: /,(_,prefix)=>prefix+t('notes')+' ')):bind(node('label'),'column',i+1));
+    opts(s,config.fields.map(f=>[f,()=>f==='(ignore)'?t('ignore'):uiLang==='zh-Hant'?(LABEL_ZH[f]||f):f])); s.value=defaults[i] || (i===0?'Part Number':'(ignore)');
+    s.onchange=()=>{mappingConflicts();invalidate();summaryEdited=false;refreshDerived().catch(e=>rawStatus(e.message))};
     d.append(s); $('mapping').append(d);
   }
   mappingConflicts();
 }
-async function refreshDerived(){ const id=++deriveID;const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!sourceRows().length || !mapping.length) return; const cfg=collectCfg(); try{ let j=await api('/api/derive',{cfg,rows:$('rows').value,mapping});if(id!==deriveID)return;if(!summaryEdited)$('summary_desc').value=j.summary_desc||'';if(!$('detailed_desc').value)$('detailed_desc').value=j.detailed_desc||'';validateRequired(false); }catch(e){if(id===deriveID)status('Description / 簡述：'+e.message); } }
+async function refreshDerived(){ const id=++deriveID;const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!sourceRows().length || !mapping.length) return; const cfg=collectCfg(); try{ let j=await api('/api/derive',{cfg,rows:$('rows').value,mapping});if(id!==deriveID)return;if(!summaryEdited)$('summary_desc').value=j.summary_desc||'';if(!$('detailed_desc').value)$('detailed_desc').value=j.detailed_desc||'';validateRequired(false); }catch(e){if(id===deriveID)status('deriveError',e.message); } }
 function collectCfg(){ let cfg={}; for(let [id] of fields) cfg[id]=$(id).value; cfg.summary_desc=$('summary_desc').value.trim(); cfg.detailed_desc=$('detailed_desc').value.trim(); cfg.asymmetric_source=!!(current&&current.cfg&&current.cfg.asymmetric_source); cfg.features=current?.cfg?.features||''; return cfg }
-function validateRequired(showMessage=true){ const cfg=collectCfg(); const req=['lang','cat','construction','series','filename','length','width','height','rev','summary_desc','detailed_desc']; let ok=true; req.forEach(id=>{ let el=$(id); let bad=!String(cfg[id]||'').trim() || (['length','width','height'].includes(id)&&!(Number(cfg[id])>0)); invalid(el,bad); if(bad) ok=false }); let tolBad=!/^\s*\d+(?:\.\d+)?\s*%?\s*$/.test(cfg.tolerance) && !([...$('mapping').querySelectorAll('select')].some(s=>s.value==='inductance_tolerance') && !cfg.tolerance); invalid($('tolerance'),tolBad); if(tolBad) ok=false; if(!sourceImage){if(showMessage)status('請先補上產品圖片');ok=false} if(showMessage && !ok) status('請先補齊必填欄位（紅框）及產品圖片'); return ok }
+function validateRequired(showMessage=true){ const cfg=collectCfg(); const req=['lang','cat','construction','series','filename','length','width','height','rev','summary_desc','detailed_desc']; let ok=true; req.forEach(id=>{ let el=$(id); let bad=!String(cfg[id]||'').trim() || (['length','width','height'].includes(id)&&!(Number(cfg[id])>0)); invalid(el,bad); if(bad) ok=false }); let tolBad=!/^\s*\d+(?:\.\d+)?\s*%?\s*$/.test(cfg.tolerance) && !([...$('mapping').querySelectorAll('select')].some(s=>s.value==='inductance_tolerance') && !cfg.tolerance); invalid($('tolerance'),tolBad); if(tolBad) ok=false; if(!sourceImage){if(showMessage)status('missingImage');ok=false} if(showMessage && !ok) status('required'); return ok }
 function readData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
-function syncImageName(){let rev=$('rev').value.trim().replaceAll('.','_'),ser=$('series').value.trim();let d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let part=t=>d.find(x=>x.type===t).value;let name=sourceImage&&/^[A-Za-z0-9_-]+$/.test(ser)&&/^[A-Za-z0-9_-]+$/.test(rev)?`${ser}_Series_REV_${rev}_${part('year')}${part('month')}${part('day')}.png`:'';$('image_filename').value=name;$('imgname').textContent=name||'No image'}
-function selectNext(){if(busy||!queue.length){status('No remaining PDFs / 無待處理 PDF');return}if(!canDiscard())return;clearCurrent(true);activeFile=queue.shift();$('filename').value=activeFile.name;$('queue').textContent=activeFile.name+' · '+queue.length+' remaining';status('Selected '+activeFile.name+' · 按 Convert 生成')}
-async function runExtract(file){if(busy)return;if(file.size>25*1024*1024)throw Error('PDF exceeds 25 MB');busy=true;try{status('Reading '+file.name);const data=await readData(file);const j=await api('/api/extract',{pdf:data.split(',')[1],filename:file.name});loadExtracted(j)}finally{busy=false}}
-async function convertCurrent(){if(!activeFile&&queue.length)selectNext();if(!activeFile){status('請先選擇至少一份 PDF');return}if(!canDiscard())return;await runExtract(activeFile)}
+function syncImageName(){let rev=$('rev').value.trim().replaceAll('.','_'),ser=$('series').value.trim();let d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let part=t=>d.find(x=>x.type===t).value;let name=sourceImage&&/^[A-Za-z0-9_-]+$/.test(ser)&&/^[A-Za-z0-9_-]+$/.test(rev)?`${ser}_Series_REV_${rev}_${part('year')}${part('month')}${part('day')}.png`:'';$('image_filename').value=name;if(name)clearText($('imgname'),name);else bind($('imgname'),'noImage')}
+function selectNext(){if(busy||!queue.length){status('noPdfs');return}if(!canDiscard())return;clearCurrent(true);activeFile=queue.shift();$('filename').value=activeFile.name;bind($('queue'),'queuedFile',activeFile.name,queue.length);status('selected',activeFile.name)}
+async function runExtract(file){if(busy)return;if(file.size>25*1024*1024)throw Error(t('pdfTooLarge'));busy=true;try{status('reading',file.name);const data=await readData(file);const j=await api('/api/extract',{pdf:data.split(',')[1],filename:file.name});loadExtracted(j)}finally{busy=false}}
+async function convertCurrent(){if(!activeFile&&queue.length)selectNext();if(!activeFile){status('selectPdf');return}if(!canDiscard())return;await runExtract(activeFile)}
 $('pdfs').onchange=()=>{if(busy)return;if(!canDiscard())return;queue=[...$('pdfs').files];activeFile=null;dirty=false;selectNext()};
 $('next').onclick=selectNext;
-$('convert').onclick=()=>convertCurrent().catch(e=>status('Error / 錯誤：'+e.message));
-$('parse').onclick=()=>{if(activeFile&&canDiscard())runExtract(activeFile).catch(e=>status(e.message));else status('請先匯入 PDF')};
+$('convert').onclick=()=>convertCurrent().catch(e=>status('error',e.message));
+$('parse').onclick=()=>{if(activeFile&&canDiscard())runExtract(activeFile).catch(e=>rawStatus(e.message));else status('importPdf')};
 $('makemap').onclick=()=>{const old=[...$('mapping').querySelectorAll('select')].map(s=>s.value);buildMapping(old);invalidate();summaryEdited=false;refreshDerived()};
 $('replaceImage').onchange=async()=>{
   const input=$('replaceImage'), file=input.files[0];
   if(!file)return;
   sourceImage=''; manualImage=true; invalidate(); syncImageName(); renderCanvas();
-  $('imgwarn').textContent='正在檢查替換圖片。';
+  bind($('imgwarn'),'checkingImage');
   try{
-    if(file.size>=5*1024*1024)throw Error('Image must be below 5MB');
+    if(file.size>=5*1024*1024)throw Error(t('imageTooLarge'));
     const result=await api('/api/image',{image:await readData(file),preserve_frame:true});
     if(input.files[0]!==file)return;
     sourceImage=result.image;syncImageName();
-    $('imgwarn').textContent='使用手動上傳圖片';await renderCanvas();
+    bind($('imgwarn'),'manualImageUsed');await renderCanvas();
   }catch(error){
     if(input.files[0]!==file)return;
-    $('imgwarn').textContent='請手動替換圖片：'+error.message;
-    status($('imgwarn').textContent);
+    bind($('imgwarn'),'replaceError',error.message);
+    status('replaceError',error.message);
   }
 };
-$('clearImage').onclick=()=>{ $('replaceImage').value=''; $('imgwarn').textContent=current?.image_warning||''; sourceImage=origImage;manualImage=false;syncImageName();invalidate();renderCanvas() };
-$('reextract').onclick=()=>{sourceImage=origImage;manualImage=false;$('replaceImage').value='';syncImageName();invalidate();renderCanvas();$('imgwarn').textContent=current?.image_warning||''};
+$('clearImage').onclick=()=>{ $('replaceImage').value=''; clearText($('imgwarn'),current?.image_warning||''); sourceImage=origImage;manualImage=false;syncImageName();invalidate();renderCanvas() };
+$('reextract').onclick=()=>{sourceImage=origImage;manualImage=false;$('replaceImage').value='';syncImageName();invalidate();renderCanvas();clearText($('imgwarn'),current?.image_warning||'')};
 async function renderCanvas(){
   const canvas=$('canvas'), ctx=canvas.getContext('2d'), id=++renderID;
   const hint=$('scaleHint');
   $('projectionControls').hidden=manualImage;
   ctx.clearRect(0,0,400,300);
-  hint.textContent='';
+  clearText(hint);
   if(!sourceImage)return '';
   const image=new Image();
   image.src=sourceImage;
-  try{await image.decode()}catch{if(id===renderID)hint.textContent='無法讀取產品圖。';return ''}
+  try{await image.decode()}catch{if(id===renderID)bind(hint,'unreadableImage');return ''}
   if(id!==renderID)return '';
   if(manualImage){
     // Keep the uploaded framing; never enlarge to fill the export canvas.
@@ -164,9 +297,9 @@ async function renderCanvas(){
     const w=image.naturalWidth*fit, h=image.naturalHeight*fit;
     ctx.drawImage(image,Math.floor((400-w)/2),Math.floor((300-h)/2),w,h);
     if(!ctx.getImageData(0,0,400,300).data.some((value,index)=>index%4===3&&value>0)){
-      hint.textContent='圖片沒有可見像素，請手動替換。';return '';
+      bind(hint,'blankImage');return '';
     }
-    hint.textContent=fit<1?'已去背；原圖超過 400 × 300，僅等比例縮小以符合輸出格式。':'已去背；不放大，也不套用投影比例。';
+    bind(hint,fit<1?'imageFit':'imageKept');
     return canvas.toDataURL('image/png');
   }
 
@@ -179,12 +312,12 @@ async function renderCanvas(){
   ctx.drawImage(image,(400-iw)/2,(300-ih)/2,iw,ih);
   return canvas.toDataURL('image/png');
 }
-async function submitReview(){ try{ const duplicates=mappingConflicts();if(duplicates.length){status('重複對應：'+duplicates.join('、')+'。請保留要匯出的欄位，其餘選 (ignore)。');return;} if(!summaryEdited)await refreshDerived();if(!validateRequired(true)) return; invalidate(); const cfg=collectCfg(); const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!cfg.image_filename)throw Error('Invalid series/revision for image filename');const rendered=await renderCanvas();if(!rendered)throw Error($('scaleHint').textContent||'No product image');const submittedRender=renderID;let j=await api('/api/convert',{cfg,rows:$('rows').value,mapping}); if(submittedRender!==renderID)return; if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('請先修正必填欄位'); return; } pending={records:j.records,cfg,scale:Number($('scale').value||100),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? ['Tolerance is asymmetric and currently blank; please verify manually.'] : [])].join('\n'); const t=$('preview'); t.replaceChildren(); const idx=[0,1,3,4,5,6,12,13,14,17,...config.headers[1].map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',config.headers[1][i]||config.headers[0][i])); t.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i])); t.append(tr) } $('rowcount').textContent=j.records.length+' records'; $('add').disabled=false; $('addnext').disabled=false; dirty=false; status('Review ready · 可加入批次') } catch(e){ status('Error / 錯誤：'+e.message) } }
+async function submitReview(){ try{ const duplicates=mappingConflicts();if(duplicates.length){status('duplicateFields',duplicates.join(', '));return;} if(!summaryEdited)await refreshDerived();if(!validateRequired(true)) return; invalidate(); const cfg=collectCfg(); const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!cfg.image_filename)throw Error(t('badFilename'));const rendered=await renderCanvas();if(!rendered)throw Error($('scaleHint').textContent||t('missingImage'));const submittedRender=renderID;let j=await api('/api/convert',{cfg,rows:$('rows').value,mapping}); if(submittedRender!==renderID)return; if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('fixRequired'); return; } pending={records:j.records,cfg,scale:Number($('scale').value||100),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? [t('asymWarning')] : [])].join('\n'); const t=$('preview'); t.replaceChildren(); const idx=[0,1,3,4,5,6,12,13,14,17,...config.headers[1].map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',config.headers[1][i]||config.headers[0][i])); t.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i])); t.append(tr) } bind($('rowcount'),'records',j.records.length); $('add').disabled=false; $('addnext').disabled=false; dirty=false; status('reviewReady') } catch(e){ status('error',e.message) } }
 $('review').onclick=submitReview;
-function renderBatch(){ const list=$('batchlist'); list.replaceChildren(); for(let [i,b] of batch.entries()){ let li=node('li'); let left=node('div'); left.append(node('b',b.cfg.series),node('span',' · '+b.records.length+' rows · '+(b.image_filename||'No image'))); let right=node('div'); let rm=node('button','Remove'); rm.onclick=()=>{batch.splice(i,1); renderBatch()}; right.append(rm); li.append(left,right); list.append(li) } const total=batch.reduce((n,b)=>n+b.records.length,0); $('batchcount').textContent=total+' records'; $('exportClass').disabled=!batch.length; $('exportCsv').disabled=!batch.length; $('exportZip').disabled=!batch.length }
-function addSeries(resetAfter=false){ if(!pending) return; let existing=new Set(batch.flatMap(b=>b.records.map(r=>r[0]+'|'+r[4]))); if(pending.records.some(r=>existing.has(r[0]+'|'+r[4]))){ status('Duplicate language / URL · 請先移除舊系列'); return } if(batch.some(b=>b.image_filename===pending.image_filename)){status('Duplicate image filename · 請移除舊系列');return}batch.push(pending);pending=null;activeFile=null;clearCurrent(true);$('pdfs').value='';$('queue').textContent=queue.length?queue.length+' remaining / 待處理':'';$('add').disabled=true;$('addnext').disabled=!queue.length;renderBatch();window.scrollTo({top:0,behavior:'smooth'});status(queue.length?'已加入批次，請按 Next PDF':'已加入批次，可選擇新 PDF 或批次下載') }
+function renderBatch(){ const list=$('batchlist'); list.replaceChildren(); for(let [i,b] of batch.entries()){ let li=node('li'); let left=node('div'); left.append(node('b',b.cfg.series),formatBound(node('span'),()=> ' · '+t('batchRow',b.records.length)+' · '+(b.image_filename||t('noImage')))); let right=node('div'); let rm=bind(node('button'),'remove'); rm.onclick=()=>{batch.splice(i,1); renderBatch()}; right.append(rm); li.append(left,right); list.append(li) } const total=batch.reduce((n,b)=>n+b.records.length,0); bind($('batchcount'),'records',total); $('exportClass').disabled=!batch.length; $('exportCsv').disabled=!batch.length; $('exportZip').disabled=!batch.length }
+function addSeries(resetAfter=false){ if(!pending) return; let existing=new Set(batch.flatMap(b=>b.records.map(r=>r[0]+'|'+r[4]))); if(pending.records.some(r=>existing.has(r[0]+'|'+r[4]))){ status('duplicateUrl'); return } if(batch.some(b=>b.image_filename===pending.image_filename)){status('duplicateImage');return}batch.push(pending);pending=null;activeFile=null;clearCurrent(true);$('pdfs').value='';if(queue.length)bind($('queue'),'queueCount',queue.length);else clearText($('queue'));$('add').disabled=true;$('addnext').disabled=!queue.length;renderBatch();window.scrollTo({top:0,behavior:'smooth'});status(queue.length?'addedNext':'added') }
 $('add').onclick=()=>addSeries(false); $('addnext').onclick=()=>{if(pending)addSeries(true);else selectNext()};
-$('clearbatch').onclick=()=>{ if(confirm('Clear batch? 清空批次？')){ batch=[]; renderBatch() } };
+$('clearbatch').onclick=()=>{ if(confirm(t('confirmClear'))){ batch=[]; renderBatch() } };
 function downloadExport(blob, filename){
   const url=URL.createObjectURL(blob), link=node('a');
   link.href=url; link.download=filename; link.click();
@@ -197,7 +330,7 @@ $('exportClass').onclick=async()=>{
     const result=await api('/api/class-export',{series});
     const bytes=Uint8Array.from(atob(result.xlsx_b64),c=>c.charCodeAt(0));
     downloadExport(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'class_export.xlsx');
-  } catch(e){status('Class export failed: '+e.message)}
+  } catch(e){status('classError',e.message)}
 };
 $('exportCsv').onclick=()=>{
   const headers=[[...config.headers[0],'','',''],[...config.headers[1],'vin','vout','iout']];
@@ -209,6 +342,6 @@ $('exportCsv').onclick=()=>{
   const csv='\ufeff'+[...headers,...parts].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n';
   downloadExport(new Blob([csv],{type:'text/csv;charset=utf-8'}),'data_export.csv');
 };
-$('exportZip').onclick=async()=>{try{const items=batch.filter(b=>b.image&&b.image_filename).map(b=>({filename:b.image_filename,data:b.image}));if(!items.length){status('No images in batch');return}const j=await api('/api/zipimages',{items});const bytes=Uint8Array.from(atob(j.zip_b64),c=>c.charCodeAt(0));const u=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));const a=node('a');a.href=u;a.download='ITG_images_'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch(e){status('ZIP export failed: '+e.message)}};
-api('/api/config').then(j=>{ config=j; setup() }).catch(e=>status(e.message));
+$('exportZip').onclick=async()=>{try{const items=batch.filter(b=>b.image&&b.image_filename).map(b=>({filename:b.image_filename,data:b.image}));if(!items.length){status('noImages');return}const j=await api('/api/zipimages',{items});const bytes=Uint8Array.from(atob(j.zip_b64),c=>c.charCodeAt(0));const u=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));const a=node('a');a.href=u;a.download='ITG_images_'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch(e){status('zipError',e.message)}};
+api('/api/config').then(j=>{ config=j; setup() }).catch(e=>rawStatus(e.message));
 </script></body></html>
