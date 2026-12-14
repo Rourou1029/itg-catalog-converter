@@ -308,8 +308,11 @@ def class_workbook(series):
         image = item['image_filename']
         if not image or image != Path(image).name or not image.lower().endswith('.png'):
             raise ValueError('Expected a series PNG filename')
+        detailed = row[13]
+        if isinstance(detailed, str):
+            detailed = detailed.replace('\r\n', '\n').replace('\r', '\n').replace('\n', '<br>')
         values = [row[0], row[3], row[4], 2, row[5], '', '', '', row[3], '',
-                  row[13], image, image, '', row[17], 1, '', row[12],
+                  detailed, image, image, '', row[17], 1, '', row[12],
                   row[c.H.index('construction')], '']
         cells = []
         for value in values:
