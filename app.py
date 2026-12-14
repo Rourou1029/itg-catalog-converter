@@ -51,7 +51,7 @@ def _pil_from_xref(doc, xref):
     return Image.frombytes(mode, [pix.width, pix.height], data)
 
 
-def _remove_bg(img):
+def _remove_bg(img, *, crop=True):
     # Only remove border-connected background; preserve the white part marking.
     from collections import deque
     img=img.convert('RGBA'); w,h=img.size
@@ -60,7 +60,7 @@ def _remove_bg(img):
     if any(a<255 for r,g,b,a in corners):
         box=img.getchannel('A').getbbox()
         if not box: raise ValueError('No visible product image; upload a replacement.')
-        return img.crop(box)
+        return img.crop(box) if crop else img
     bg=tuple(sorted(v[i] for v in corners)[2] for i in range(3))
     if min(bg)<220 or max(bg)-min(bg)>25:
         raise ValueError('Non-white or ambiguous background. Please provide a transparent PNG.')
@@ -82,7 +82,7 @@ def _remove_bg(img):
         if y+1<h:visit(x,y+1)
     box=img.getbbox()
     if not box:raise ValueError('No visible product image.')
-    return img.crop(box)
+    return img.crop(box) if crop else img
 
 
 def _png(img):
@@ -332,7 +332,7 @@ def dispatch(path,data):
         if len(raw)>=5*1024*1024: raise ValueError('Image must be below 5 MB.')
         with Image.open(io.BytesIO(raw)) as img:
             if img.format not in ('PNG','JPEG','WEBP') or img.width>2000 or img.width*img.height>4_000_000: raise ValueError('Use PNG/JPG/WebP, width ≤ 2000px, ≤ 4 megapixels.')
-            return {'image':_data_url(_png(_remove_bg(img)))}
+            return {'image':_data_url(_png(_remove_bg(img, crop=data.get('preserve_frame') is not True)))}
     if path=='/api/extract':
         import fitz
         raw=base64.b64decode(data['pdf'],validate=True)
