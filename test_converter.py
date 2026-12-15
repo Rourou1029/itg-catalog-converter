@@ -164,6 +164,17 @@ class TypicalDCRTests(unittest.TestCase):
         self.assertEqual(typical,{})
         self.assertEqual(set(review),{1,2})
 
+    def test_manual_alias_and_dcr_unit_targets_are_same_destination(self):
+        cfg=dict(lang='en',cat='power-bead',series='DEMO100',construction='SMD',
+                 filename='DEMO100.pdf',length='10',width='5',height='4',
+                 rev='A.1',tolerance='15',summary_desc='',detailed_desc='Features')
+        keys=[c.PN,'Inductance (nH)',c.D,'irmsamps_dt40c']
+        row=['DEMO100-1','100','0.23','79']
+        rec,_=c.make_records(cfg,[row],keys)
+        self.assertEqual(rec[1][c.H.index(c.D)],'0.23')
+        with self.assertRaisesRegex(ValueError,'Duplicate target'):
+            c.make_records(cfg,[row+['0.24']],keys+['DCR (mOhm)'])
+
     def test_typical_subcolumn_in_merged_group(self):
         from types import SimpleNamespace as NS
         cells=[['ITG Part Number','DCR (mΩ)',''],['','Max.','Typ.'],['X-100','0.25','0.23']]

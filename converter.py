@@ -1000,7 +1000,7 @@ def make_records(cfg,grid,mapping,manual=False):
     if manual and not set(mapping)<=manual_mapping(cfg['cat']):
         raise ValueError('A field is not supported for this manual product category.')
     mapped=[x for x in mapping if x!=SKIP]
-    canonical=[L if x.startswith('Inductance (') else D if x.startswith('DCR (') else x for x in mapped]
+    canonical=[L if x.startswith('Inductance (') else D if x == D or x.startswith('DCR (') else x for x in mapped]
     if len(canonical)!=len(set(canonical)): raise ValueError('Duplicate target fields in mapping.')
     base={k:fmt(numeric(cfg[j])) for k,j in [('dimension_lmm_max','length'),('dimension_wmm_max','width'),('height_mm_max','height')] if cfg[j].strip()}
     warnings=[]
