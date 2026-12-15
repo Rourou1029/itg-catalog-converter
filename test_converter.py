@@ -164,6 +164,17 @@ class TypicalDCRTests(unittest.TestCase):
         self.assertEqual(typical,{})
         self.assertEqual(set(review),{1,2})
 
+    def test_manual_alias_and_dcr_unit_targets_are_same_destination(self):
+        cfg=dict(lang='en',cat='power-bead',series='DEMO100',construction='SMD',
+                 filename='DEMO100.pdf',length='10',width='5',height='4',
+                 rev='A.1',tolerance='15',summary_desc='',detailed_desc='Features')
+        keys=[c.PN,'Inductance (nH)',c.D,'irmsamps_dt40c']
+        row=['DEMO100-1','100','0.23','79']
+        rec,_=c.make_records(cfg,[row],keys)
+        self.assertEqual(rec[1][c.H.index(c.D)],'0.23')
+        with self.assertRaisesRegex(ValueError,'Duplicate target'):
+            c.make_records(cfg,[row+['0.24']],keys+['DCR (mOhm)'])
+
     def test_typical_subcolumn_in_merged_group(self):
         from types import SimpleNamespace as NS
         cells=[['ITG Part Number','DCR (mΩ)',''],['','Max.','Typ.'],['X-100','0.25','0.23']]
@@ -191,5 +202,42 @@ class TypicalDCRTests(unittest.TestCase):
         rows[0][3]=''
         results,_=c.make_records(cfg,rows,mapping,manual=True)
         self.assertEqual(results[1][c.H.index(c.D)],'')
+
+class SeriesToleranceRangeTests(unittest.TestCase):
+    def setUp(self):
+        self.cfg=dict(lang='en',cat='power-bead',series='DEMO100',construction='SMD',
+                      filename='DEMO100.pdf',length='10.2',width='4.6',height='10',
+                      rev='A.1',tolerance='10-15',summary_desc='',detailed_desc='Demo features')
+        self.mapping=[c.PN,'Inductance (nH)',c.T,'DCR (mOhm)','irmsamps_dt40c']
+        self.parts=[['DEMO100-1','100','10','0.23','79'],['DEMO100-2','150','','0.23','72']]
+
+    def test_unsigned_ascending_series_range_only(self):
+        for s in ('10-15','10%~15%','10 – 15','10％～15％'):
+            self.assertEqual(c.series_tolerance_range(s),'10%-15%')
+        for s in ('+10/-15%','10--15','15-10','10-10','10-15-20','-10-15','±10-15'):
+            self.assertEqual(c.series_tolerance_range(s),'')
+        with self.assertRaises(ValueError): c.manual_value(c.T,'10-15')
+
+    def test_range_only_on_series_in_both_modes(self):
+        for manual in (True,False):
+            preview=c.derive_preview(self.cfg,self.parts,self.mapping,manual=manual)
+            self.assertIn('10%-15%',preview['summary_desc'])
+            rec,warnings=c.make_records(self.cfg,self.parts,self.mapping,manual=manual)
+            self.assertEqual(preview['summary_desc'],rec[0][12])
+            self.assertIn('10%-15%',rec[0][c.H.index(c.DESC)])
+            self.assertEqual([r[c.H.index(c.T)] for r in rec],['','10%',''])
+            self.assertTrue(all('10%-15%' not in r[c.H.index(c.DESC)] for r in rec[1:]))
+            self.assertTrue(warnings)
+            self.assertFalse(c.required_field_errors({**self.cfg,'summary_desc':preview['summary_desc']}))
+
+    def test_ignore_part_tolerance_keeps_manual_series_span(self):
+        mapping=[c.PN,'Inductance (nH)']
+        parts=[['DEMO100-1','100']]
+        preview=c.derive_preview(self.cfg,parts,mapping,manual=True)
+        r=app.dispatch('/api/convert',dict(cfg={**self.cfg,'summary_desc':preview['summary_desc']},
+                     rows='DEMO100-1\t100',mapping=mapping,manual=True,confirm_manual=True))
+        self.assertFalse(r['errors'])
+        self.assertIn('10%-15%',r['records'][0][12])
+        self.assertFalse(r['records'][1][c.H.index(c.T)])
 
 if __name__=='__main__': unittest.main(verbosity=2)

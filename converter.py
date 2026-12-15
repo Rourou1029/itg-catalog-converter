@@ -478,6 +478,15 @@ def tol(s):
     return ''
 
 
+def series_tolerance_range(value):
+    """An unsigned series span, never a tolerance for an individual part."""
+    match=re.fullmatch(r'\s*(\d+(?:\.\d+)?)\s*[%％]?\s*[-~～–—]\s*(\d+(?:\.\d+)?)\s*[%％]?\s*',str(value))
+    if not match: return ''
+    lo,hi=map(Decimal,match.groups())
+    if lo>=hi: return ''
+    return fmt(lo)+'%-'+fmt(hi)+'%'
+
+
 def asymmetric_source(text):
     t=text.translate(str.maketrans('＋－／％−','+-/%-'))
     n=r'\d+(?:\.\d+)?'
@@ -841,7 +850,7 @@ def child_description(data, construction, ptype):
     return ', '.join(parts)
 
 
-def series_description(ds, construction, ptype):
+def series_description(ds, construction, ptype, tolerance_span=''):
     parts=[]
     ls=[numeric(x[L]) for x in ds if x.get(L,'')!='']
     if ls:
@@ -849,7 +858,9 @@ def series_description(ds, construction, ptype):
         if min(ls)<1<=max(ls)<1000: unit,scale='uH',Decimal(1)
         parts.append(range_text(ls,unit,scale))
     ts=sorted({numeric(x[T]) for x in ds if x.get(T,'')!=''})
-    if ts:
+    if tolerance_span:
+        parts.append(tolerance_span)
+    elif ts:
         if len(ts)==1: parts.append(fmt(ts[0])+'%')
         else: parts.append(fmt(min(ts))+'%-'+fmt(max(ts))+'%')
     dcr=[numeric(x[D]) for x in ds if x.get(D,'')!='']
@@ -881,8 +892,8 @@ def required_field_errors(cfg):
     errors=[]
     for key,label in [('lang','Language'),('cat','Product category'),('construction','Construction'),('series','Series'),('filename','Original PDF'),('length','Length'),('width','Width'),('height','Height'),('rev','Revision'),('summary_desc','內頁簡述 description'),('detailed_desc','Detailed Description')]:
         if not str(cfg.get(key,'')).strip(): errors.append(label+' is required.')
-    if cfg.get('tolerance') and not tol(cfg['tolerance']):
-        errors.append('Tolerance must be a single confirmed percentage.')
+    if cfg.get('tolerance') and not (tol(cfg['tolerance']) or series_tolerance_range(cfg['tolerance'])):
+        errors.append('Series tolerance must be a single percentage (15) or an ascending range (10-15).')
     for key in ('length','width','height'):
         try:
             if numeric(cfg.get(key,''))<=0: errors.append(key+' must be positive.')
@@ -920,7 +931,7 @@ def manual_value(key, value):
     return fmt(numeric(value))
 
 
-def manual_description(ds, construction, ptype):
+def manual_description(ds, construction, ptype, tolerance_span=''):
     quantified = {'vin':('Vin','V'),'vout':('Vout','V'),'iout':('Iout','A'),
                   'impedance_ferrite_bead':('Z','Ω'),'frequency':('f','MHz'),
                   'idc_max_ferrite_beadmamps':('IDC max','mA'),'imaxamps':('Imax','A'),
@@ -943,7 +954,7 @@ def manual_description(ds, construction, ptype):
         if key not in MANUAL_TEXT and all(re.fullmatch(r'\d+(?:\.\d+)?',v) for v in vals):
             out=range_text([numeric(v) for v in vals]).replace('.0-','-')
         parts.append(label+' '+out+((' '+unit) if unit else ''))
-    ordinary=series_description(ds,construction,ptype)
+    ordinary=series_description(ds,construction,ptype,tolerance_span)
     return ', '.join(s for s in [ordinary,*parts] if s)
 
 
@@ -974,8 +985,8 @@ def derive_preview(cfg, grid, mapping, manual=False):
             data[key]=fmt(numeric(value)) if re.fullmatch(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)',str(value).replace(',','')) else value
         if data.get(PN): ds.append(data)
     ptype=CATS.get(cfg.get('cat',''),'')
-    summary=(manual_description(ds,cfg.get('construction',''),ptype) if manual
-             else series_description(ds,cfg.get('construction',''),ptype))
+    span=series_tolerance_range(cfg.get('tolerance',''))
+    summary=(manual_description if manual else series_description)(ds,cfg.get('construction',''),ptype,span)
     detailed=cfg.get('features','')
     return {'summary_desc': summary, 'detailed_desc': detailed, 'count': len(ds)}
 
@@ -989,12 +1000,13 @@ def make_records(cfg,grid,mapping,manual=False):
     if manual and not set(mapping)<=manual_mapping(cfg['cat']):
         raise ValueError('A field is not supported for this manual product category.')
     mapped=[x for x in mapping if x!=SKIP]
-    canonical=[L if x.startswith('Inductance (') else D if x.startswith('DCR (') else x for x in mapped]
+    canonical=[L if x.startswith('Inductance (') else D if x == D or x.startswith('DCR (') else x for x in mapped]
     if len(canonical)!=len(set(canonical)): raise ValueError('Duplicate target fields in mapping.')
     base={k:fmt(numeric(cfg[j])) for k,j in [('dimension_lmm_max','length'),('dimension_wmm_max','width'),('height_mm_max','height')] if cfg[j].strip()}
     warnings=[]
     raw_tol=cfg['tolerance'].strip()
-    if raw_tol and (not manual or T in mapping):
+    span=series_tolerance_range(raw_tol)
+    if raw_tol and not span and (not manual or T in mapping):
         base[T]=tol(raw_tol)
         if not base[T]:warnings.append('Series tolerance is asymmetric or ambiguous; left blank for manual review: '+raw_tol)
     elif cfg.get('asymmetric_source'):
@@ -1030,13 +1042,15 @@ def make_records(cfg,grid,mapping,manual=False):
         if not name or name.casefold() in names: raise ValueError('Missing or duplicate part number: '+name)
         names.add(name.casefold())
         missing=[L] if not data.get(L,'') else []
-        if not data.get(T,''): missing.append(T)
+        if not data.get(T,'') and not span: missing.append(T)
         if rating(data) is None: missing.append('Isat @25°C / Irms / rated current')
         if missing and not manual: raise ValueError(name+': missing required '+', '.join(missing))
         ds.append(data)
     if not ds: raise ValueError('No valid product rows parsed.')
     ptype=CATS[cfg['cat']]
-    parent_summary=cfg.get('summary_desc','').strip() or (manual_description(ds,cfg['construction'],ptype) if manual else series_description(ds,cfg['construction'],ptype))
+    if span and any(not row.get(T) for row in ds):
+        warnings.append('Series tolerance range is for the series description only. Unspecified part tolerances are blank.')
+    parent_summary=cfg.get('summary_desc','').strip() or (manual_description if manual else series_description)(ds,cfg['construction'],ptype,span)
     parent_detailed=cfg.get('detailed_desc','').strip() or cfg.get('features','').strip()
     result=[]
     langs=LANGS if cfg['lang']=='all' else [cfg['lang']]
