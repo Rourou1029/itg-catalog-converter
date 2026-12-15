@@ -1,10 +1,11 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ITG 規格書型錄轉換器 V3.0.7</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ITG 規格書型錄轉換器 V3.0.10</title>
 <style>
 :root{--brand:#8b2942;--soft:#f6f2f4;--line:#e4d6dc;--bad:#b3261e;--ok:#426b1f}
 *{box-sizing:border-box}body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial;margin:0;background:#fafafa;color:#222}header{padding:20px 24px;border-bottom:1px solid #eee;background:white;display:flex;align-items:center;gap:14px}header b{font-size:22px;color:var(--brand)}h1{font-size:28px;margin:0}small{color:#666}main{max-width:1320px;margin:auto;padding:18px}section{background:white;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px}section h2{font-size:16px;margin:0 0 14px;color:var(--brand)}label{display:block;font-size:12px;margin:0 0 5px;color:#444;font-weight:600}input,select,textarea,button{font:inherit;border:1px solid #d2d2d2;border-radius:10px;padding:9px 11px;background:white}input:not([type=file]),select,textarea{width:100%}textarea{resize:vertical;font:12px ui-monospace,Consolas,monospace}button{cursor:pointer;font-weight:700}button.primary{background:var(--brand);color:white;border-color:var(--brand)}button.subtle{background:#f7f7f7}#skipImage[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:white}button:disabled{opacity:.45;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}.scroll{overflow:auto;max-height:360px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #eee;vertical-align:top;white-space:nowrap}th{position:sticky;top:0;background:#f4f5f7}.muted{color:#666;font-size:12px}#warnings{white-space:pre-wrap;color:#85541c;font-size:12px;max-height:220px;overflow:auto}.status{padding:10px 14px;background:#f2e8eb;border-radius:10px;overflow-wrap:anywhere;margin-bottom:16px}.bad{color:var(--bad)}.ok{color:var(--ok)}.required{border-color:var(--bad)!important;background:#fff5f5!important}.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#f0eef0;font-size:12px}.mapping-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.imgbox{border:1px dashed #ccc;border-radius:12px;padding:12px;background:#fff}.previewwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.canvasbox{width:400px}.canvasframe{width:400px;height:300px;background:linear-gradient(#f8f8f8,#f8f8f8);border:1px solid #ddd;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}.canvasframe canvas{width:400px;height:300px}.batchlist{list-style:none;padding:0;margin:0}.batchlist li{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;gap:12px}.hidden{display:none}@media(max-width:980px){.grid,.grid3{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.canvasbox,.canvasframe{width:100%}.canvasframe canvas{max-width:100%;height:auto}}@media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}}
 header{flex-wrap:wrap}.ui-language{margin-inline-start:auto}.ui-language select{min-width:92px;width:auto}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}@media(max-width:520px){header{padding:12px;gap:8px}header h1{font-size:17px}header b{font-size:18px}.ui-language select{min-width:0;padding:6px 8px}.previewwrap>div:last-child{min-width:0!important}.grid3>div{grid-column:1/-1!important}input[type=file]{max-width:100%}}
+#autoElectricalPanel[hidden]{display:none}#manualElectricalPanel{padding:4px 12px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}.manual-units{align-items:end}.manual-scroll td input{min-width:90px}.manual-scroll td:first-child input{min-width:160px}.manual-scroll th select{min-width:184px}.manual-scroll th button{margin-top:4px;padding:3px 7px;font-size:12px}.manual-scroll .ignore-toggle{display:flex;align-items:center;gap:5px;font-weight:400;margin-top:4px}.manual-scroll .ignore-toggle input{width:auto}.manual-scroll th{white-space:normal;min-width:132px}.manual-scroll td input:disabled{background:#f6f4f4}#manualConfirm{width:auto;vertical-align:middle}#manualConfirmLabel{display:inline-block;padding:8px;border-radius:8px}
 </style>
-<body><header><b>ITG</b><div><h1 data-ui="title">規格書型錄轉換器</h1><small data-ui="edition">網頁版 · V3.0.7</small></div><div class="ui-language"><label for="uiLanguage" class="sr-only" data-ui="locale">介面語言</label><select id="uiLanguage"><option value="zh-Hant" lang="zh-Hant">中文</option><option value="en" lang="en">English</option></select></div></header><main>
+<body><header><b>ITG</b><div><h1 data-ui="title">規格書型錄轉換器</h1><small data-ui="edition">網頁版 · V3.0.10</small></div><div class="ui-language"><label for="uiLanguage" class="sr-only" data-ui="locale">介面語言</label><select id="uiLanguage"><option value="zh-Hant" lang="zh-Hant">中文</option><option value="en" lang="en">English</option></select></div></header><main>
 <div id="status" class="status" data-ui="ready">請選擇 PDF 開始。</div>
 <section><h2 data-ui="import">01／匯入資料</h2>
   <div class="two">
@@ -23,12 +24,27 @@ header{flex-wrap:wrap}.ui-language{margin-inline-start:auto}.ui-language select{
 <section><h2 data-ui="settings">02／系列設定</h2>
   <div class="grid" id="settings"></div>
   <div class="grid3" style="margin-top:12px">
-    <div style="grid-column:span 3"><label for="summary_desc" data-ui="summary">內頁簡述</label><input id="summary_desc"></div>
+    <div style="grid-column:span 3"><label for="summary_desc" data-ui="summary">內頁簡述</label><input id="summary_desc"><small id="manualSummaryHint" data-ui="manualAutoSummary" hidden>依已填規格自動更新，也可直接編輯。</small></div>
     <div style="grid-column:span 3"><label for="detailed_desc" data-ui="detailed">詳細說明</label><textarea id="detailed_desc" rows="4"></textarea></div>
   </div>
   <p class="muted" data-ui="requiredHint">必填欄位未填會標紅且無法送出。非對稱公差須手動填寫。</p>
   <h3 data-ui="mapping">電氣表格欄位對應</h3>
-  <div class="two">
+  <div class="bar"><button type="button" id="manualElectrical" data-ui="manualElectrical" aria-controls="manualElectricalPanel" aria-expanded="false">手動填寫電氣參數</button></div>
+  <p id="manualSuggested" class="muted" data-ui="manualSuggested" hidden>電氣參數未能讀取或完整對應。可手動填寫，或回到擷取資料核對。</p>
+  <div id="manualElectricalPanel" hidden>
+    <p class="muted" data-ui="manualHelp"></p><p class="muted" data-ui="manualHelpFields"></p>
+    <div class="bar manual-units">
+      <div><label for="manualUnitL" data-ui="manualUnitL">電感值單位</label><select id="manualUnitL"><option value="Inductance (nH)">nH</option><option value="Inductance (uH)">µH</option><option value="Inductance (mH)">mH</option></select></div>
+      <div><label for="manualUnitD" data-ui="manualUnitD">DCR 單位</label><select id="manualUnitD"><option value="DCR (mOhm)">mΩ</option><option value="DCR (Ohm)">Ω</option></select></div>
+      <div><label data-ui="manualCondition" for="manualFieldPicker">選擇欄位</label><select id="manualFieldPicker"></select></div>
+      <button type="button" id="manualAddCurrent" data-ui="manualAddCurrent">新增欄位</button>
+    </div>
+    <p class="muted" id="manualCategoryHint" data-ui="manualChooseCategory" hidden>請先在「系列設定」選擇產品大類。</p>
+    <div class="scroll manual-scroll"><table id="manualElectricalTable"><thead></thead><tbody></tbody></table></div>
+    <div class="bar"><button type="button" id="manualAddPart" data-ui="manualAddPart">新增料號</button></div>
+    <label id="manualConfirmLabel"><input type="checkbox" id="manualConfirm"> <span data-ui="manualConfirm">我已依規格書核對手填數值、單位及電流條件。</span></label>
+  </div>
+  <div class="two" id="autoElectricalPanel">
     <div>
       <label for="source" data-ui="source">PDF 原文</label>
       <textarea id="source" rows="12"></textarea>
@@ -72,9 +88,37 @@ header{flex-wrap:wrap}.ui-language{margin-inline-start:auto}.ui-language select{
 'use strict';
 const $=id=>document.getElementById(id);
 const UI={
+  "manualAutoSummary": ["Auto-filled from confirmed entries. You can edit it.", "依已填規格自動更新，也可直接編輯。"],
+  "manualSkip": ["Ignore", "略過"],
+  "manualChooseCategory": ["Select a product category in Series settings first.", "請先在「系列設定」選擇產品大類。"],
+  "manualElectrical": ["Enter electrical specs manually", "手動填寫電氣參數"],
+  "autoElectrical": ["Use extracted electrical specs", "使用擷取的電氣參數"],
+  "manualSuggested": ["Electrical specs could not be read or mapped reliably. Enter them manually or check the extracted rows.", "電氣參數未能讀取或完整對應。可手動填寫，或回到擷取資料核對。"],
+  "manualHelp": ["This form follows the selected product category. Enter only values stated on the datasheet. Check Ignore to leave a column blank in the export.", "依所選產品大類顯示欄位。只填規格書有列出的值；勾選「略過」後，匯出時該欄留白。"],
+  "manualHelpFields": ["Part number is required. Use the datasheet’s typical (Typ) DCR; leave it blank if not specified. Current conditions are separate fields; do not convert a published limit into a different condition.", "料號必填。DCR 請填規格書的典型值（Typ），未提供時可留白。電流條件分欄填寫，請不要自行換算。"],
+  "manualUnitL": ["Inductance unit", "電感值單位"],
+  "manualUnitD": ["DCR unit", "DCR 單位"],
+  "manualAddPart": ["Add part", "新增料號"],
+  "manualAddCurrent": ["Add field", "新增欄位"],
+  "manualPart": ["Part number", "料號"],
+  "manualL": ["Inductance", "電感值"],
+  "dcrUnconfirmed": ["DCR Typ not confirmed", "未確認 DCR Typ，不自動帶入"],
+  "dcrMultiple": ["Multiple DCR Typ columns; verify winding", "多個 DCR Typ 欄，請確認繞組"],
+  "manualD": ["DCR Typ", "DCR 典型值（Typ）"],
+  "manualTolerance": ["Tolerance (%)", "電感公差（%）"],
+  "manualCondition": ["Choose a field", "選擇欄位"],
+  "manualRated": ["Published rated current (A)", "原文額定電流（A）"],
+  "manualIsat": ["Isat (A) at {0}°C, ΔL {1}%", "Isat（A），{0}°C，降感 {1}%"],
+  "manualIrms": ["Irms (A), ΔT {0}°C", "Irms（A），溫升 {0}°C"],
+  "manualConfirm": ["I checked the manual entries, units and current conditions against the datasheet.", "我已依規格書核對手填數值、單位及電流條件。"],
+  "manualConfirmed": ["Electrical values were entered manually and confirmed by the operator.", "電氣參數為手動填寫，已由操作者核對。"],
+  "manualConfirmFirst": ["Check the confirmation box in the manual electrical section before submitting.", "送出前請勾選手動電氣參數區的核對確認。"],
+  "manualRowsMissing": ["Enter at least one part number.", "請至少填入一筆料號。"],
+  "manualRowsInvalid": ["Check the highlighted part numbers and values. Leave undocumented values blank or choose Ignore.", "請檢查紅框的料號與數值。原文未列的數值可留白或選「略過」。"],
+  "manualCurrentInvalid": ["Choose a distinct condition for each current column containing values.", "有填數值的電流欄須選擇條件，且不可重複。"],
   "queuedFile": ["{0} · {1} PDFs remaining", "{0} · 待處理 PDF：{1} 份"],
   "title": ["Datasheet Catalog Converter", "規格書型錄轉換器"],
-  "edition": ["Web Edition · V3.0.7", "網頁版 · V3.0.7"],
+  "edition": ["Web Edition · V3.0.10", "網頁版 · V3.0.10"],
   "ready": ["Ready. Select a PDF to begin.", "請選擇 PDF 開始。"],
   "import": ["01 / Import", "01／匯入資料"],
   "datasheets": ["Datasheets (PDF, multiple allowed)", "規格書（PDF，可多選）"],
@@ -186,7 +230,7 @@ const status=(k,...args)=>ui($('status'),k,...args);
 const rawStatus=text=>raw($('status'),text);
 function applyLocale(){
   document.documentElement.lang=uiLang;
-  document.title=uiLang==='en'?'ITG Catalog Converter V3.0.7':'ITG 規格書型錄轉換器 V3.0.7';
+  document.title=uiLang==='en'?'ITG Catalog Converter V3.0.10':'ITG 規格書型錄轉換器 V3.0.10';
   langSelect.value=uiLang;
   for(const el of document.querySelectorAll('[data-ui]')){
     if(bindings.has(el))el.textContent=bindings.get(el)();
@@ -194,6 +238,7 @@ function applyLocale(){
   }
   for(const el of document.querySelectorAll('[data-ui-bound]'))if(bindings.has(el))el.textContent=bindings.get(el)();
   for(const el of document.querySelectorAll('#mapping select'))if(titles.has(el))el.title=t(titles.get(el));
+  for(const el of document.querySelectorAll('#manualElectricalTable input[data-key]'))el.setAttribute('aria-label',(el.type==='checkbox'?t('manualSkip')+': ':'')+manualFieldLabel(el.dataset.key));
 }
 function bind(el,k,...args){el.dataset.uiBound='';return ui(el,k,...args);}
 function formatBound(el,render){el.dataset.uiBound='';return formatted(el,render);}
@@ -214,17 +259,174 @@ function invalid(el,bad=true){ if(!el)return; el.classList.toggle('required',bad
 function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'')}
 function syncSeries(){ $('sub').value=slug($('series').value) }
 function fileBaseName(path){ return String(path||'').split(/[\\/]/).pop() }
-function invalidate(){ pending=null; $('add').disabled=true; $('addnext').disabled=true; dirty=true; bind($('rowcount'),'dirty'); $('preview').replaceChildren(); $('warnings').textContent='' }
+function invalidate(){ editEpoch++;if(manualElectrical) $('manualConfirm').checked=false; pending=null; $('add').disabled=true; $('addnext').disabled=true; dirty=true; bind($('rowcount'),'dirty'); $('preview').replaceChildren(); $('warnings').textContent='' }
 function setup(){
-  for(let [id,label] of fields){let d=node('div'); const fieldLabel=bind(node('label'),'field_'+id);fieldLabel.htmlFor=id;d.append(fieldLabel); let el=node(['lang','cat','construction'].includes(id)?'select':'input'); el.id=id; if(id==='lang') opts(el,[['all','all'],...config.langs.map(x=>[x,x])]); if(id==='cat') opts(el,[['','choose'],...Object.entries(config.cats).map(([k,v])=>[k,()=>((uiLang==='en'?v:CATEGORY_ZH[k]||v)+' · '+k)])]); if(id==='construction') opts(el,[['','choose'],['SMD','SMD'],['DIP','DIP']]); if(id==='sub'||id==='image_filename') el.readOnly=true; d.append(el); $('settings').append(d); el.addEventListener('input',()=>{ if(id==='series') syncSeries(); if(['series','rev'].includes(id)) syncImageName(); if(['cat','construction','tolerance'].includes(id)){summaryEdited=false;refreshDerived();} if(['length','width','height'].includes(id)) renderCanvas(); invalidate(); validateRequired(false);}) }
-  for(let id of ['source','rows','summary_desc','detailed_desc']) $(id).addEventListener('input',()=>{if(id==='summary_desc'){summaryEdited=true;deriveID++;}invalidate();validateRequired(false);if(id==='rows'){summaryEdited=false;refreshDerived()}})
+  $('manualElectrical').onclick=()=>setElectricalMode(!manualElectrical);
+  $('manualAddPart').onclick=()=>{readManualFields();manualParts.push(blankManualPart());renderManualFields();manualChanged();};
+  $('manualAddCurrent').onclick=()=>{readManualFields();const key=$('manualFieldPicker').value;if(!key)return;manualColumns.push({key,ignore:false});manualParts.forEach(row=>row.push(''));renderManualFields();manualChanged();};
+  $('manualFieldPicker').onchange=()=>$('manualAddCurrent').disabled=!$('manualFieldPicker').value;
+  for(const id of ['manualUnitL','manualUnitD']) $(id).onchange=manualChanged;
+  $('manualConfirm').onchange=()=>{pending=null;$('add').disabled=true;$('addnext').disabled=true;invalid($('manualConfirmLabel'),false);};
+  for(let [id,label] of fields){let d=node('div'); const fieldLabel=bind(node('label'),'field_'+id);fieldLabel.htmlFor=id;d.append(fieldLabel); let el=node(['lang','cat','construction'].includes(id)?'select':'input'); el.id=id; if(id==='lang') opts(el,[['all','all'],...config.langs.map(x=>[x,x])]); if(id==='cat') opts(el,[['','choose'],...Object.entries(config.cats).map(([k,v])=>[k,()=>((uiLang==='en'?v:CATEGORY_ZH[k]||v)+' · '+k)])]); if(id==='construction') opts(el,[['','choose'],['SMD','SMD'],['DIP','DIP']]); if(id==='sub'||id==='image_filename') el.readOnly=true; d.append(el); $('settings').append(d); el.addEventListener('input',()=>{ if(id==='series') syncSeries(); if(['series','rev'].includes(id)) syncImageName(); if(id==='cat'&&manualElectrical)loadCategoryFields();
+       if(['cat','construction','tolerance'].includes(id)){if(!manualElectrical)summaryEdited=false;refreshDerived();}
+       if(['length','width','height'].includes(id)){renderCanvas();if(manualElectrical&&!summaryEdited)refreshDerived();} invalidate(); validateRequired(false);}) }
+  for(let id of ['source','rows','summary_desc','detailed_desc']) $(id).addEventListener('input',()=>{if(id==='summary_desc'){summaryEdited=!!$('summary_desc').value.trim();deriveID++;if(!summaryEdited&&manualElectrical)refreshDerived();}invalidate();validateRequired(false);if(id==='rows'){summaryEdited=false;refreshDerived()}})
   $('scale').addEventListener('input',()=>{invalidate();renderCanvas()})
   status('ready')
 }
 async function api(path,data){ let r=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); let j=await r.json(); if(!r.ok) throw Error(j.error||r.status); return j }
 function canDiscard(){ return !dirty || confirm(t('discard')) }
-function clearCurrent(keepQueue=true){ deriveID++;current=null; pending=null; dirty=false; summaryEdited=false; sourceImage=''; manualImage=false; skipImage=false; origImage=''; headerHints=[]; $('source').value=''; $('rows').value=''; $('summary_desc').value=''; $('detailed_desc').value=''; $('mapping').replaceChildren(); $('preview').replaceChildren(); $('warnings').textContent=''; clearText($('imgwarn'),''); bind($('imgname'),'noImage'); clearText($('rowcount'),''); $('replaceImage').value=''; $('scale').value=100; renderCanvas(); if(!keepQueue){queue=[]; $('pdfs').value=''; clearText($('queue'),'');} for(let [id] of fields){ if(id==='lang') $('lang').value='all'; else if(id==='sub') $('sub').value=''; else $(id).value=''; invalid($(id),false) } }
-function loadExtracted(j){ const keepSkip=skipImage; clearCurrent(true); skipImage=keepSkip; current=j; const cfg=j.cfg||{}; for(let [id] of fields){ if(id==='sub') continue; if($(id)) $(id).value=cfg[id]||'' } if(!$('lang').value) $('lang').value='all'; syncSeries(); $('source').value=j.text||''; $('rows').value=j.rows||''; $('summary_desc').value=cfg.summary_desc||''; $('detailed_desc').value=cfg.detailed_desc||cfg.features||''; origImage=j.image||''; sourceImage=origImage; clearText($('imgwarn'),j.image_warning||''); syncImageName(); headerHints=j.headers||[]; buildMapping(j.mapping||[]); renderCanvas(); dirty=true; status('loaded',cfg.filename||'PDF'); validateRequired(false); window.scrollTo({top:0,behavior:'smooth'}) }
+function clearCurrent(keepQueue=true){ editEpoch++;resetManualFields(); deriveID++;current=null; pending=null; dirty=false; summaryEdited=false; sourceImage=''; manualImage=false; skipImage=false; origImage=''; headerHints=[]; $('source').value=''; $('rows').value=''; $('summary_desc').value=''; $('detailed_desc').value=''; $('mapping').replaceChildren(); $('preview').replaceChildren(); $('warnings').textContent=''; clearText($('imgwarn'),''); bind($('imgname'),'noImage'); clearText($('rowcount'),''); $('replaceImage').value=''; $('scale').value=100; renderCanvas(); if(!keepQueue){queue=[]; $('pdfs').value=''; clearText($('queue'),'');} for(let [id] of fields){ if(id==='lang') $('lang').value='all'; else if(id==='sub') $('sub').value=''; else $(id).value=''; invalid($(id),false) } }
+function loadExtracted(j){ const keepSkip=skipImage; clearCurrent(true); skipImage=keepSkip; current=j; const cfg=j.cfg||{}; for(let [id] of fields){ if(id==='sub') continue; if($(id)) $(id).value=cfg[id]||'' } if(!$('lang').value) $('lang').value='all'; syncSeries(); $('source').value=j.text||''; $('rows').value=j.rows||''; $('summary_desc').value=cfg.summary_desc||''; $('detailed_desc').value=cfg.detailed_desc||cfg.features||''; origImage=j.image||''; sourceImage=origImage; clearText($('imgwarn'),j.image_warning||''); syncImageName(); headerHints=j.headers||[]; buildMapping(j.mapping||[]); renderCanvas(); dirty=true; const suggested=!j.rows?.trim()||!hasElectricalMappings(j.mapping||[]);$('manualSuggested').hidden=!suggested;status('loaded',cfg.filename||'PDF'); validateRequired(false); window.scrollTo({top:0,behavior:'smooth'}) }
+let editEpoch=0,manualElectrical=false,manualColumns=[],manualParts=[],manualCategory=null;
+const manualDrafts=new Map();
+const manualTol=/^(?:\d+(?:\.\d+)?|\.\d+)\s*[%％]?$/;
+const manualNumber=/^(?:\d+(?:\.\d+)?|\.\d+)$/;
+const manualRange=/^(?:\d+(?:\.\d+)?|\.\d+)(?:\s*[-~～–]\s*(?:\d+(?:\.\d+)?|\.\d+))?$/;
+const manualRangeFields=new Set(['vin','vout','iout','frequency']);
+const usableCurrent=k=>k==='Current (rated A)'||/^isat\d+amps_25c_/.test(k)||k==='isat16amps_25drop_40'||k.startsWith('irmsamps_');
+const hasElectricalMappings=m=>m.some(k=>k.startsWith('Inductance (')||k==='inductance_l_uH')&&m.some(usableCurrent);
+const blankManualPart=()=>Array(1+manualColumns.length).fill('');
+const fieldNames={
+  vin:['Input voltage (V)','輸入電壓（V）'],vout:['Output voltage (V)','輸出電壓（V）'],iout:['Output current (A)','輸出電流（A）'],
+  imaxamps:['Maximum current (A)','最大電流（A）'],imaxampsdt100c:['Maximum current: ΔT 100°C (A)','最大電流：溫升 100°C（A）'],
+  impedance_ferrite_bead:['Impedance (Ω)','阻抗（Ω）'],frequency:['Frequency (MHz)','頻率（MHz）'],
+  rated_voltagevdc:['Rated voltage (VDC)','額定電壓（VDC）'],vrate_v:['Rated voltage (V)','額定電壓（V）'],
+  vwithstanding_v:['Withstand voltage (V)','耐壓（V）'],insulationresistancem_ohmmin:['Min. insulation resistance (MΩ)','最小絕緣電阻（MΩ）'],
+  idc_max_ferrite_beadmamps:['Max. DC current (mA)','最大直流電流（mA）'],
+  i_rate_amps_drop_25_or_t_40c:['Rated current: ΔL 25% or ΔT 40°C (A)','額定電流：降感 25% 或溫升 40°C（A）'],
+  i_max_amps_drop_20_t_30c:['Max. current: ΔL 20% or ΔT 30°C (A)','最大電流：降感 20% 或溫升 30°C（A）'],
+  turns_ratio:['Turns ratio','匝數比'],leakage_inductancemh:['Leakage inductance (mH)','漏感（mH）'],insertion_loss_measurement_db:['Insertion loss (dB)','插入損耗（dB）'],
+  srfmhzmin:['Min. SRF (MHz)','最低自諧振頻率（MHz）'],qmin:['Min. Q','最小 Q 值'],smd_case_size:['SMD case size','SMD 封裝尺寸'],
+  inductor_diameter_max:['Max. diameter (mm)','最大直徑（mm）'],lead_spacing_typical_in_mm:['Typ. lead spacing (mm)','典型腳距（mm）'],
+  inductance_balance_maxmh:['Max. inductance balance (mH)','最大電感平衡（mH）'],inductance1_2_4_3mh_min:['Min. winding inductance (mH)','繞組最小電感（mH）'],
+  inductance_difference1_2_4_3mh_max:['Max. winding inductance difference (mH)','繞組最大電感差（mH）'],dcr1_24_3mw_max:['Max. winding DCR (mΩ)','繞組最大 DCR（mΩ）']
+};
+function manualFieldLabel(k){
+  if(k==='Part Number')return t('manualPart');
+  if(k.startsWith('Inductance ('))return t('manualL');
+  if(k.startsWith('DCR ('))return t('manualD');
+  if(k==='inductance_tolerance')return t('manualTolerance');
+  if(k==='Current (rated A)')return t('manualRated');
+  if(k==='isat16amps_25drop_40')return t('manualIsat',25,40);
+  const a=k.match(/^isat\d+amps_(\d+)c_drop_(\d+)$/),b=k.match(/^irmsamps_dt_?(\d+)c?$/);
+  if(a)return t('manualIsat',a[1],a[2]);
+  if(b)return t('manualIrms',b[1]);
+  return fieldNames[k]?.[uiLang==='en'?0:1]||k;
+}
+function resetManualFields(){
+  manualElectrical=false;manualColumns=[];manualParts=[];manualCategory=null;manualDrafts.clear();
+  $('manualSuggested').hidden=true;
+  $('manualElectricalPanel').hidden=true;$('autoElectricalPanel').hidden=false;$('manualSummaryHint').hidden=true;
+  $('manualElectrical').setAttribute('aria-expanded','false');bind($('manualElectrical'),'manualElectrical');
+  $('manualUnitL').value='Inductance (nH)';$('manualUnitD').value='DCR (mOhm)';
+  $('manualConfirm').checked=false;invalid($('manualConfirmLabel'),false);
+  $('manualElectricalTable').tHead.replaceChildren();$('manualElectricalTable').tBodies[0].replaceChildren();
+}
+function loadCategoryFields(){
+  const next=$('cat').value;
+  if(next===manualCategory)return;
+  if(manualCategory!==null){
+    readManualFields();
+    manualDrafts.set(manualCategory,{cols:manualColumns,rows:manualParts,l:$('manualUnitL').value,d:$('manualUnitD').value});
+  }
+  manualCategory=next;
+  const saved=manualDrafts.get(next);
+  manualColumns=saved?.cols||(config.manual_profiles?.[next]?.defaults||[]).map(key=>({key,ignore:false}));
+  manualParts=saved?.rows||[blankManualPart()];
+  $('manualUnitL').value=saved?.l||'Inductance (nH)';$('manualUnitD').value=saved?.d||'DCR (mOhm)';
+  $('manualCategoryHint').hidden=!!next;
+  renderManualFields();
+}
+function setElectricalMode(enable){
+  manualElectrical=enable;
+  $('manualElectricalPanel').hidden=!enable;$('autoElectricalPanel').hidden=enable;$('manualSummaryHint').hidden=!enable;
+  $('manualElectrical').setAttribute('aria-expanded',String(enable));
+  bind($('manualElectrical'),enable?'autoElectrical':'manualElectrical');
+  if(enable){loadCategoryFields();$('manualElectricalTable').querySelector('tbody input')?.focus();}
+  if(!summaryEdited)$('summary_desc').value='';
+  invalidate();
+  if(!summaryEdited)refreshDerived();
+}
+function readManualFields(){
+  if(manualCategory===null)return;
+  manualParts=[...$('manualElectricalTable').tBodies[0].rows].map(tr=>[...tr.querySelectorAll('input')].map(el=>el.value.trim()));
+}
+function manualChanged(){
+  readManualFields();
+  invalidate();
+  invalid($('manualConfirmLabel'),false);
+  if(!summaryEdited)refreshDerived();
+}
+function renderManualFields(){
+  const table=$('manualElectricalTable'), head=node('tr'), body=table.tBodies[0], select=$('manualFieldPicker');
+  const choices=(config.manual_profiles?.[manualCategory]?.choices||[]).filter(k=>!manualColumns.some(c=>c.key===k));
+  select.replaceChildren();opts(select,[['',()=>t('manualCondition')],...choices.map(k=>[k,()=>manualFieldLabel(k)])]);
+  select.disabled=!choices.length;$('manualAddCurrent').disabled=true;
+  $('manualUnitL').disabled=!manualColumns.some(c=>c.key.startsWith('Inductance (')&&!c.ignore);
+  $('manualUnitD').disabled=!manualColumns.some(c=>c.key.startsWith('DCR (')&&!c.ignore);
+  head.append(bind(node('th'),'manualPart'));
+  for(let i=0;i<manualColumns.length;i++){
+    const col=manualColumns[i],th=node('th'),caption=formatBound(node('span'),()=>manualFieldLabel(col.key));
+    const label=node('label'), toggle=node('input');label.className='ignore-toggle';toggle.type='checkbox';toggle.checked=col.ignore;
+    toggle.setAttribute('aria-label','Ignore: '+manualFieldLabel(col.key));toggle.dataset.key=col.key;
+    toggle.onchange=()=>{readManualFields();col.ignore=toggle.checked;renderManualFields();manualChanged();table.tHead.querySelectorAll('input')[i]?.focus();};
+    label.append(toggle,bind(node('span'),'manualSkip'));th.append(caption,label);head.append(th);
+  }
+  head.append(node('th'));
+  table.tHead.replaceChildren(head);body.replaceChildren();
+  for(let i=0;i<manualParts.length;i++){
+    const tr=node('tr');
+    for(let j=0;j<manualParts[i].length;j++){
+      const td=node('td'),field=node('input'),key=j?manualColumns[j-1].key:'Part Number';
+      field.type='text';field.inputMode=!j||['turns_ratio','smd_case_size'].includes(key)||manualRangeFields.has(key)?'text':'decimal';
+      field.dataset.key=key;field.setAttribute('aria-label',manualFieldLabel(key));field.disabled=j>0&&manualColumns[j-1].ignore;
+      field.value=manualParts[i][j];field.oninput=manualChanged;td.append(field);tr.append(td);
+    }
+    const remove=bind(node('button'),'remove'),td=node('td');
+    remove.type='button';remove.disabled=manualParts.length===1;
+    remove.onclick=()=>{readManualFields();manualParts.splice(i,1);renderManualFields();manualChanged();};
+    td.append(remove);tr.append(td);body.append(tr);
+  }
+}
+function validManualValue(key,value){
+  if(!value)return true;
+  if(key==='inductance_tolerance')return manualTol.test(value);
+  if(manualRangeFields.has(key)){
+    const parts=value.split(/\s*[-~～–]\s*/);
+    return manualRange.test(value)&&(parts.length===1||Number(parts[0])<=Number(parts[1]));
+  }
+  if(key==='turns_ratio')return /^\d+(?:\.\d+)?(?::\d+(?:\.\d+)?)*$/.test(value);
+  if(key==='smd_case_size')return /^[A-Za-z0-9][A-Za-z0-9.×x -]{0,35}$/.test(value);
+  return manualNumber.test(value)&&(!key.startsWith('Inductance (')||Number(value)>0);
+}
+function electricalPayload(check=false){
+  if(!manualElectrical)return {rows:$('rows').value,mapping:[...$('mapping').querySelectorAll('select')].map(s=>s.value)};
+  if(!$('cat').value)return {error:'manualChooseCategory'};
+  readManualFields();
+  const chosen=manualColumns.map((c,i)=>({...c,idx:i+1})).filter(c=>!c.ignore);
+  const active=manualParts.map((values,i)=>({values,i})).filter(({values})=>values[0]||chosen.some(({idx})=>values[idx]));
+  if(!active.length)return {error:'manualRowsMissing'};
+  const table=$('manualElectricalTable'),seriesTol=$('tolerance').value.trim();
+  if(check)for(const el of table.querySelectorAll('.required'))invalid(el,false);
+  let bad=false;
+  const mapping=['Part Number',...chosen.map(({key})=>key.startsWith('Inductance (')?$('manualUnitL').value:key.startsWith('DCR (')?$('manualUnitD').value:key)];
+  const rows=active.map(({values,i})=>{
+    const pn=values[0], cells=table.tBodies[0].rows[i].querySelectorAll('input');
+    const invalidPn=!pn||/\s/.test(pn);
+    if(check)invalid(cells[0],invalidPn);
+    bad||=invalidPn;
+    return [pn,...chosen.map(({key,idx})=>{
+      const value=values[idx]||(key==='inductance_tolerance'&&manualTol.test(seriesTol)?seriesTol:'');
+      const valid=validManualValue(key,value);
+      if(check)invalid(cells[idx],!valid);
+      bad||=!valid;
+      return valid?value:'';
+    })].join('	');
+  });
+  if(bad)return {error:'manualRowsInvalid'};
+  return {rows:rows.join('\n'),mapping,manual:true};
+}
 function sourceRows(){ return $('rows').value.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.includes('\t')?l.split('\t'):l.trim().split(/\s+/)) }
 function mappingConflicts(){
   const selects=[...$('mapping').querySelectorAll('select')], counts=new Map();
@@ -243,16 +445,17 @@ function buildMapping(defaults=[]){
   const n=Math.max(0,...sourceRows().map(r=>r.length)); $('mapping').replaceChildren();
   for(let i=0;i<n;i++){
     const d=node('div'), label=headerHints[i], s=node('select');
-    d.append(label?formatBound(node('label'),()=>label.replace('Notes: verify manually / 請確認定義',t('noteManual')).replace(/^(.+ · )Notes: /,(_,prefix)=>prefix+t('notes')+' ')):bind(node('label'),'column',i+1));
-    opts(s,config.fields.map(f=>[f,()=>f==='(ignore)'?t('ignore'):uiLang==='zh-Hant'?(LABEL_ZH[f]||f):f])); s.value=defaults[i] || (i===0?'Part Number':'(ignore)');
+    d.append(label?formatBound(node('label'),()=>label.replace('DCR Typ not confirmed',t('dcrUnconfirmed')).replace('Multiple DCR Typ columns; verify winding',t('dcrMultiple')).replace('Notes: verify manually / 請確認定義',t('noteManual')).replace(/^(.+ · )Notes: /,(_,prefix)=>prefix+t('notes')+' ')):bind(node('label'),'column',i+1));
+    const missingTyp=label?.includes('DCR Typ not confirmed');
+    opts(s,config.fields.filter(f=>!missingTyp||(!f.startsWith('DCR (')&&f!=='dcr25c_mw')).map(f=>[f,()=>f==='(ignore)'?t('ignore'):uiLang==='zh-Hant'?(LABEL_ZH[f]||f):f])); s.value=defaults[i] || (i===0?'Part Number':'(ignore)');
     s.onchange=()=>{mappingConflicts();invalidate();summaryEdited=false;refreshDerived().catch(e=>rawStatus(e.message))};
     d.append(s); $('mapping').append(d);
   }
   mappingConflicts();
 }
-async function refreshDerived(){ const id=++deriveID;const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!sourceRows().length || !mapping.length) return; const cfg=collectCfg(); try{ let j=await api('/api/derive',{cfg,rows:$('rows').value,mapping});if(id!==deriveID)return;if(!summaryEdited)$('summary_desc').value=j.summary_desc||'';if(!$('detailed_desc').value)$('detailed_desc').value=j.detailed_desc||'';validateRequired(false); }catch(e){if(id===deriveID)status('deriveError',e.message); } }
+async function refreshDerived(){ const id=++deriveID;const payload=electricalPayload();if(payload.error||!payload.rows.trim()||!payload.mapping.length){if(manualElectrical&&!summaryEdited)$('summary_desc').value='';return;} const cfg=collectCfg(); try{ let j=await api('/api/derive',{cfg,...payload});if(id!==deriveID)return;if(!summaryEdited)$('summary_desc').value=j.summary_desc||'';if(!$('detailed_desc').value)$('detailed_desc').value=j.detailed_desc||'';validateRequired(false); }catch(e){if(id===deriveID)status('deriveError',e.message); } }
 function collectCfg(){ let cfg={}; for(let [id] of fields) cfg[id]=$(id).value; cfg.summary_desc=$('summary_desc').value.trim(); cfg.detailed_desc=$('detailed_desc').value.trim(); cfg.asymmetric_source=!!(current&&current.cfg&&current.cfg.asymmetric_source); cfg.features=current?.cfg?.features||''; return cfg }
-function validateRequired(showMessage=true){ const cfg=collectCfg(); const req=['lang','cat','construction','series','filename','length','width','height','rev','summary_desc','detailed_desc']; let ok=true; req.forEach(id=>{ let el=$(id); let bad=!String(cfg[id]||'').trim() || (['length','width','height'].includes(id)&&!(Number(cfg[id])>0)); invalid(el,bad); if(bad) ok=false }); let tolBad=!/^\s*\d+(?:\.\d+)?\s*%?\s*$/.test(cfg.tolerance) && !([...$('mapping').querySelectorAll('select')].some(s=>s.value==='inductance_tolerance') && !cfg.tolerance); invalid($('tolerance'),tolBad); if(tolBad) ok=false; if(!skipImage&&!sourceImage){if(showMessage)status('missingImage');ok=false} if(showMessage && !ok) status('required'); return ok }
+function validateRequired(showMessage=true){ const cfg=collectCfg(); const req=['lang','cat','construction','series','filename','length','width','height','rev','summary_desc','detailed_desc']; let ok=true; req.forEach(id=>{ let el=$(id); let bad=!String(cfg[id]||'').trim() || (['length','width','height'].includes(id)&&!(Number(cfg[id])>0)); invalid(el,bad); if(bad) ok=false }); let tolBad=!manualElectrical&&!/^\s*\d+(?:\.\d+)?\s*%?\s*$/.test(cfg.tolerance) && !((manualElectrical||[...$('mapping').querySelectorAll('select')].some(s=>s.value==='inductance_tolerance')) && !cfg.tolerance); invalid($('tolerance'),tolBad); if(tolBad) ok=false; if(!skipImage&&!sourceImage){if(showMessage)status('missingImage');ok=false} if(showMessage && !ok) status('required'); return ok }
 function readData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
 function syncImageName(){let rev=$('rev').value.trim().replaceAll('.','_'),ser=$('series').value.trim();let d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let part=t=>d.find(x=>x.type===t).value;let name=!skipImage&&sourceImage&&/^[A-Za-z0-9_-]+$/.test(ser)&&/^[A-Za-z0-9_-]+$/.test(rev)?`${ser}_Series_REV_${rev}_${part('year')}${part('month')}${part('day')}.png`:'';$('image_filename').value=name;if(name)clearText($('imgname'),name);else bind($('imgname'),skipImage?'skipImage':'noImage')}
 function selectNext(){if(busy||!queue.length){status('noPdfs');return}if(!canDiscard())return;clearCurrent(true);activeFile=queue.shift();$('filename').value=activeFile.name;bind($('queue'),'queuedFile',activeFile.name,queue.length);status('selected',activeFile.name)}
@@ -323,7 +526,15 @@ async function renderCanvas(){
   ctx.drawImage(image,(400-iw)/2,(300-ih)/2,iw,ih);
   return canvas.toDataURL('image/png');
 }
-async function submitReview(){ try{ const duplicates=mappingConflicts();if(duplicates.length){status('duplicateFields',duplicates.join(', '));return;} if(!summaryEdited)await refreshDerived();if(!validateRequired(true)) return; invalidate(); const cfg=collectCfg(); const mapping=[...$('mapping').querySelectorAll('select')].map(s=>s.value); if(!skipImage&&!cfg.image_filename)throw Error(t('badFilename'));const omitImage=skipImage;const rendered=await renderCanvas();if(omitImage!==skipImage)return;if(!omitImage&&!rendered)throw Error($('scaleHint').textContent||t('missingImage'));const submittedRender=renderID;let j=await api('/api/convert',{cfg,rows:$('rows').value,mapping}); if(submittedRender!==renderID)return; if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('fixRequired'); return; } pending={records:j.records,cfg,scale:Number($('scale').value||100),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? [t('asymWarning')] : [])].join('\n'); const t=$('preview'); t.replaceChildren(); const idx=[0,1,3,4,5,6,12,13,14,17,...config.headers[1].map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',config.headers[1][i]||config.headers[0][i])); t.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i])); t.append(tr) } bind($('rowcount'),'records',j.records.length); $('add').disabled=false; $('addnext').disabled=false; dirty=false; status('reviewReady') } catch(e){ status('error',e.message) } }
+async function submitReview(){ try{ const duplicates=manualElectrical?[]:mappingConflicts();if(duplicates.length){status('duplicateFields',duplicates.join(', '));return;} let payload=electricalPayload(true);if(payload.error){status(payload.error);return;}
+if(!summaryEdited)await refreshDerived();
+payload=electricalPayload(true);if(payload.error){status(payload.error);return;}
+if(!validateRequired(true)) return;
+const reviewedManual=manualElectrical;
+if(reviewedManual&&!$('manualConfirm').checked){invalid($('manualConfirmLabel'),true);status('manualConfirmFirst');$('manualConfirm').focus();return;}
+invalidate();if(reviewedManual)$('manualConfirm').checked=true;
+const submitEpoch=editEpoch, cfg=collectCfg();
+if(reviewedManual&&!payload.mapping.includes('inductance_tolerance'))cfg.tolerance=''; if(!skipImage&&!cfg.image_filename)throw Error(t('badFilename'));const omitImage=skipImage;const rendered=await renderCanvas();if(omitImage!==skipImage||submitEpoch!==editEpoch||reviewedManual!==manualElectrical||(reviewedManual&&!$('manualConfirm').checked))return;if(!omitImage&&!rendered)throw Error($('scaleHint').textContent||t('missingImage'));const submittedRender=renderID;let j=await api('/api/convert',{cfg,...payload,confirm_manual:reviewedManual}); if(submittedRender!==renderID||submitEpoch!==editEpoch||reviewedManual!==manualElectrical||(reviewedManual&&!$('manualConfirm').checked))return; if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('fixRequired'); return; } pending={records:j.records,cfg,scale:Number($('scale').value||100),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(reviewedManual?[t('manualConfirmed')]:[]), ...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? [t('asymWarning')] : [])].join('\n'); const preview=$('preview'); preview.replaceChildren(); const keys=reviewedManual?[...config.headers[1],'vin','vout','iout']:config.headers[1];const idx=[0,1,3,4,5,6,12,13,14,17,...keys.map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',keys[i]||config.headers[0][i])); preview.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i]??'')); preview.append(tr) } bind($('rowcount'),'records',j.records.length); $('add').disabled=false; $('addnext').disabled=false; dirty=false; status('reviewReady') } catch(e){ status('error',e.message) } }
 $('review').onclick=submitReview;
 function renderBatch(){ const list=$('batchlist'); list.replaceChildren(); for(let [i,b] of batch.entries()){ let li=node('li'); let left=node('div'); left.append(node('b',b.cfg.series),formatBound(node('span'),()=> ' · '+t('batchRow',b.records.length)+' · '+(b.image_filename||t('noImage')))); let right=node('div'); let rm=bind(node('button'),'remove'); rm.onclick=()=>{batch.splice(i,1); renderBatch()}; right.append(rm); li.append(left,right); list.append(li) } const total=batch.reduce((n,b)=>n+b.records.length,0); bind($('batchcount'),'records',total); $('exportClass').disabled=!batch.length; $('exportCsv').disabled=!batch.length; $('exportZip').disabled=!batch.some(b=>b.image&&b.image_filename) }
 function addSeries(resetAfter=false){ if(!pending) return; let existing=new Set(batch.flatMap(b=>b.records.map(r=>r[0]+'|'+r[4]))); if(pending.records.some(r=>existing.has(r[0]+'|'+r[4]))){ status('duplicateUrl'); return } if(pending.image_filename&&batch.some(b=>b.image_filename===pending.image_filename)){status('duplicateImage');return}batch.push(pending);pending=null;activeFile=null;clearCurrent(true);$('pdfs').value='';if(queue.length)bind($('queue'),'queueCount',queue.length);else clearText($('queue'));$('add').disabled=true;$('addnext').disabled=!queue.length;renderBatch();window.scrollTo({top:0,behavior:'smooth'});status(queue.length?'addedNext':'added') }
@@ -347,7 +558,7 @@ $('exportCsv').onclick=()=>{
   const headers=[[...config.headers[0],'','',''],[...config.headers[1],'vin','vout','iout']];
   const toleranceIndex=config.headers[1].indexOf('inductance_tolerance');
   const parts=batch.flatMap(b=>b.records.filter(row=>row[1]==='child').map(row=>{
-    const data=[...row,'','',''];
+    const data=[...row,'','',''].slice(0,headers[1].length);
     data[1]=''; data[2]=''; data[14]='';
     if(toleranceIndex>=0) data[toleranceIndex]=String(data[toleranceIndex]??'').replace(/\s*[%％]\s*$/,'');
     return data;

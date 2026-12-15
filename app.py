@@ -155,15 +155,19 @@ def dispatch(path,data):
     if path=='/api/derive':
         cfg=dict(data['cfg'])
         rows=c.parse_grid(data['rows']); mapping=data['mapping']
-        return c.derive_preview(cfg,rows,mapping)
+        return c.derive_preview(cfg,rows,mapping,manual=data.get('manual') is True)
     if path=='/api/convert':
         cfg={k:str(data['cfg'].get(k,'')) for k in ('lang','cat','construction','series','filename','tolerance','rev','length','width','height','features','summary_desc','detailed_desc','image_filename')}
         cfg['asymmetric_source']=bool(data['cfg'].get('asymmetric_source'))
         if cfg['image_filename'] and cfg['image_filename']!=c.image_filename(cfg['series'],cfg['rev']): raise ValueError('Image filename must match the current series and revision.')
         rows=c.parse_grid(data['rows']); mapping=data['mapping']
+        manual=data.get('manual') is True
+        if manual and data.get('confirm_manual') is not True:
+            return dict(errors=['Confirm the manual entries before exporting.'],records=[],warnings=[])
+        if manual and c.T not in mapping: cfg['tolerance']=''
         errors=c.required_field_errors(cfg)
         if errors: return dict(errors=errors, records=[], warnings=[])
-        records,warnings=c.make_records(cfg,rows,mapping)
+        records,warnings=c.make_records(cfg,rows,mapping,manual=manual)
         for r in records:
             for v in r:
                 if str(v).lstrip().startswith(('=','+','-','@','\t','\r')): raise ValueError('Potential spreadsheet formula in output; review source: '+str(v)[:80])
@@ -179,11 +183,11 @@ def application(env,start):
     path=env.get('PATH_INFO','/'); method=env.get('REQUEST_METHOD','GET'); status='200 OK'; content_type='application/json; charset=utf-8'
     try:
         if path=='/healthz' and method=='GET':
-            body=b'{"status":"ok","version":"3.0.7"}'
+            body=b'{"status":"ok","version":"3.0.10"}'
         elif path=='/' and method=='GET':
             content_type='text/html; charset=utf-8'; body=(ROOT/'index.html').read_bytes()
         elif path=='/api/config' and method=='GET':
-            body=json.dumps(dict(langs=c.LANGS,cats=c.CATS,fields=c.FIELDS,headers=c.HEAD,image_base_url=c.IMAGE_BASE_URL),ensure_ascii=False).encode()
+            body=json.dumps(dict(langs=c.LANGS,cats=c.CATS,fields=c.FIELDS,headers=c.HEAD,image_base_url=c.IMAGE_BASE_URL,manual_profiles=c.MANUAL_PROFILES),ensure_ascii=False).encode()
         elif path in ('/api/image','/api/extract','/api/parse','/api/convert','/api/derive','/api/zipimages','/api/class-export') and method=='POST':
             n=int(env.get('CONTENT_LENGTH') or 0)
             if n<0 or n>MAX_REQUEST: raise ValueError('Request too large.')

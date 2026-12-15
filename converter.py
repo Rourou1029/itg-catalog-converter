@@ -16,6 +16,441 @@ CATS=dict(zip('power-module power-bead molded-inductor common-mode-chokes pfc-ch
 BLANK={'quantity_per_reel','test_freqmhz','application','note','special_note'}
 SKIP='(ignore)'; PN='Part Number'; L='inductance_l_uH'; D='dcr25c_mw'; T='inductance_tolerance'; DESC='description'
 FIELDS=list(dict.fromkeys([SKIP,PN,'Inductance (nH)','Inductance (uH)','Inductance (mH)','DCR (Ohm)','DCR (mOhm)','Current (rated A)','dcr25c_mwtolerance']+[x for x in H[19:] if x not in BLANK|{DESC,'construction','pdf_document_name'}]))
+
+MANUAL_PROFILES = {
+  "power-module": {
+    "defaults": [
+      "vin",
+      "vout",
+      "iout",
+      "imaxamps"
+    ],
+    "choices": [
+      "vin",
+      "vout",
+      "iout",
+      "imaxamps"
+    ]
+  },
+  "power-bead": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "isat2amps_25c_drop_20",
+      "isat6amps_100c_drop_20",
+      "irmsamps_dt40c",
+      "isat4amps_75c_drop_20"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "isat2amps_25c_drop_20",
+      "isat6amps_100c_drop_20",
+      "irmsamps_dt40c",
+      "isat4amps_75c_drop_20",
+      "irmsamps_dt20c",
+      "irmsamps_dt35c",
+      "isat1amps_25c_drop_10",
+      "isat3amps_45c_drop_20",
+      "isat5amps_85c_drop_20",
+      "isat7amps_105c_drop_20",
+      "isat8amps_125c_drop_20",
+      "isat9amps_150c_drop_20",
+      "isat10amps_25c_drop_30",
+      "isat11amps_75c_drop_30",
+      "isat12amps_100c_drop_30",
+      "isat13amps_125c_drop_30",
+      "isat14amps_25c_drop_35",
+      "frequency",
+      "i_rate_amps_drop_25_or_t_40c",
+      "irmsamps_dt25c",
+      "Current (rated A)"
+    ]
+  },
+  "molded-inductor": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat10amps_25c_drop_30"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat10amps_25c_drop_30",
+      "isat2amps_25c_drop_20",
+      "isat11amps_75c_drop_30",
+      "frequency",
+      "lead_spacing_typical_in_mm",
+      "dcr1_24_3mw_max",
+      "isat16amps_25drop_40",
+      "Current (rated A)"
+    ]
+  },
+  "common-mode-chokes": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "impedance_ferrite_bead",
+      "frequency",
+      "rated_voltagevdc",
+      "insulationresistancem_ohmmin",
+      "i_rate_amps_drop_25_or_t_40c",
+      "irmsamps_dt40c"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "impedance_ferrite_bead",
+      "frequency",
+      "rated_voltagevdc",
+      "insulationresistancem_ohmmin",
+      "i_rate_amps_drop_25_or_t_40c",
+      "irmsamps_dt40c",
+      "irmsamps_dt35c",
+      "isat2amps_25c_drop_20",
+      "inductance_balance_maxmh",
+      "turns_ratio",
+      "irmsamps_dt25c",
+      "dcr1_24_3mw_max",
+      "vrate_v",
+      "imaxamps",
+      "Current (rated A)"
+    ]
+  },
+  "pfc-chokes": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "isat10amps_25c_drop_30",
+      "irmsamps_dt40c",
+      "isat2amps_25c_drop_20"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "isat10amps_25c_drop_30",
+      "irmsamps_dt40c",
+      "isat2amps_25c_drop_20",
+      "isat1amps_25c_drop_10",
+      "isat12amps_100c_drop_30",
+      "inductor_diameter_max",
+      "Current (rated A)"
+    ]
+  },
+  "resonant-inductor": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat10amps_25c_drop_30",
+      "isat11amps_75c_drop_30",
+      "isat12amps_100c_drop_30"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat10amps_25c_drop_30",
+      "isat11amps_75c_drop_30",
+      "isat12amps_100c_drop_30",
+      "isat2amps_25c_drop_20",
+      "rated_voltagevdc",
+      "Current (rated A)"
+    ]
+  },
+  "transformer": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "turns_ratio",
+      "leakage_inductancemh",
+      "rated_voltagevdc",
+      "insertion_loss_measurement_db",
+      "irmsamps_dt40c"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "turns_ratio",
+      "leakage_inductancemh",
+      "rated_voltagevdc",
+      "insertion_loss_measurement_db",
+      "irmsamps_dt40c",
+      "isat2amps_25c_drop_20",
+      "isat6amps_100c_drop_20",
+      "impedance_ferrite_bead",
+      "frequency",
+      "idc_max_ferrite_beadmamps",
+      "Current (rated A)"
+    ]
+  },
+  "flat-wire-inductor": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat2amps_25c_drop_20",
+      "isat10amps_25c_drop_30",
+      "imaxampsdt100c"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat2amps_25c_drop_20",
+      "isat10amps_25c_drop_30",
+      "imaxampsdt100c",
+      "irmsamps_dt20c",
+      "isat1amps_25c_drop_10",
+      "isat3amps_45c_drop_20",
+      "isat4amps_75c_drop_20",
+      "isat6amps_100c_drop_20",
+      "isat8amps_125c_drop_20",
+      "isat12amps_100c_drop_30",
+      "frequency",
+      "rated_voltagevdc",
+      "qmin",
+      "Current (rated A)"
+    ]
+  },
+  "drum-inductor": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "srfmhzmin",
+      "inductor_diameter_max",
+      "irmsamps_dt40c",
+      "isat10amps_25c_drop_30",
+      "isat1amps_25c_drop_10"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "srfmhzmin",
+      "inductor_diameter_max",
+      "irmsamps_dt40c",
+      "isat10amps_25c_drop_30",
+      "isat1amps_25c_drop_10",
+      "irmsamps_dt20c",
+      "isat2amps_25c_drop_20",
+      "isat6amps_100c_drop_20",
+      "isat14amps_25c_drop_35",
+      "isat15amps_105c_drop_35",
+      "frequency",
+      "i_rate_amps_drop_25_or_t_40c",
+      "i_max_amps_drop_20_t_30c",
+      "dcr1_24_3mw_max",
+      "Current (rated A)"
+    ]
+  },
+  "toroidal-inductor": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat14amps_25c_drop_35"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat14amps_25c_drop_35",
+      "isat1amps_25c_drop_10",
+      "isat2amps_25c_drop_20",
+      "isat10amps_25c_drop_30",
+      "Current (rated A)"
+    ]
+  },
+  "rod-chokes": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "srfmhzmin",
+      "qmin",
+      "frequency",
+      "imaxampsdt100c",
+      "irmsamps_dt40c"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "srfmhzmin",
+      "qmin",
+      "frequency",
+      "imaxampsdt100c",
+      "irmsamps_dt40c",
+      "isat2amps_25c_drop_20",
+      "Current (rated A)"
+    ]
+  },
+  "ferrite-bead": {
+    "defaults": [
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "impedance_ferrite_bead",
+      "frequency",
+      "idc_max_ferrite_beadmamps",
+      "smd_case_size",
+      "irmsamps_dt40c"
+    ],
+    "choices": [
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "impedance_ferrite_bead",
+      "frequency",
+      "idc_max_ferrite_beadmamps",
+      "smd_case_size",
+      "irmsamps_dt40c"
+    ]
+  },
+  "emi-filter": {
+    "defaults": [
+      "rated_voltagevdc",
+      "vrate_v",
+      "vwithstanding_v",
+      "imaxamps",
+      "insertion_loss_measurement_db"
+    ],
+    "choices": [
+      "rated_voltagevdc",
+      "vrate_v",
+      "vwithstanding_v",
+      "imaxamps",
+      "insertion_loss_measurement_db",
+      "isat1amps_25c_drop_10"
+    ]
+  },
+  "small-signal-inductor": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "srfmhzmin",
+      "qmin",
+      "smd_case_size",
+      "irmsamps_dt20c",
+      "irmsamps_dt40c"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "srfmhzmin",
+      "qmin",
+      "smd_case_size",
+      "irmsamps_dt20c",
+      "irmsamps_dt40c",
+      "isat1amps_25c_drop_10",
+      "isat14amps_25c_drop_35",
+      "Current (rated A)"
+    ]
+  },
+  "boost-storage-inductor": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat10amps_25c_drop_30",
+      "isat2amps_25c_drop_20"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat10amps_25c_drop_30",
+      "isat2amps_25c_drop_20",
+      "isat1amps_25c_drop_10",
+      "Current (rated A)"
+    ]
+  },
+  "reactor": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "isat10amps_25c_drop_30",
+      "isat2amps_25c_drop_20",
+      "isat14amps_25c_drop_35"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "isat10amps_25c_drop_30",
+      "isat2amps_25c_drop_20",
+      "isat14amps_25c_drop_35",
+      "irmsamps_dt40c",
+      "inductor_diameter_max",
+      "irmsamps_dt10",
+      "irmsamps_dt30",
+      "isat16amps_25drop_40",
+      "Current (rated A)"
+    ]
+  },
+  "wireless-charging-coil": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "qmin",
+      "frequency",
+      "inductor_diameter_max"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "qmin",
+      "frequency",
+      "inductor_diameter_max"
+    ]
+  },
+  "power-cube": {
+    "defaults": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat2amps_25c_drop_20"
+    ],
+    "choices": [
+      "Inductance (nH)",
+      "DCR (mOhm)",
+      "inductance_tolerance",
+      "irmsamps_dt40c",
+      "isat2amps_25c_drop_20",
+      "isat1amps_25c_drop_10",
+      "isat6amps_100c_drop_20",
+      "isat10amps_25c_drop_30",
+      "Current (rated A)"
+    ]
+  }
+}
+MANUAL_EXTRA = ("vin", "vout", "iout")
+MANUAL_RANGES = {"vin", "vout", "iout", "frequency"}
+MANUAL_TEXT = {"turns_ratio", "smd_case_size"}
 NUM=r'\d+(?:\.\d+)?'
 IMAGE_BASE_URL='https://www.itg-electronics.com/upload/catalog_import_multiphoto_pic/'
 
@@ -251,6 +686,45 @@ def referenced_dimensions(text, tables, rows, mapping, headers, cfg):
         return
 
 
+DCR_HEADER = re.compile(r'(?i)^\s*DCR(?:\s*\d+)?\b')
+DCR_TYP = re.compile(r'(?i)\b(?:typ(?:ical)?|nominal)\b')
+DCR_LIMIT = re.compile(r'(?i)\b(?:max(?:imum)?|min(?:imum)?)\b')
+
+
+def dcr_columns(table, cells, cleaned, start, width):
+    """Use the labeled typical subcolumn only; never derive Typ from Max or a tolerance."""
+    candidates, review = {}, {}
+    for col in range(1, width):
+        label = cleaned[col]
+        context = label
+        # A merged DCR heading can supply the unit to a separately ruled Typ subcolumn.
+        if not DCR_HEADER.match(label) and re.match(r'(?i)^\s*(?:typ(?:ical)?|nominal|max(?:imum)?|min(?:imum)?)\b', label):
+            try:
+                child = next(r.cells[col] for r in table.rows[start:] if r.cells[col] is not None)
+                bounds = child[0], child[2]
+                for row_index in range(start):
+                    for group_index, group in enumerate(table.rows[row_index].cells):
+                        name = cells[row_index][group_index]
+                        if (group and group_index != col and DCR_HEADER.match(name)
+                                and group[0] <= bounds[0]+1 and group[2] >= bounds[1]-1
+                                and group[2]-group[0] > bounds[1]-bounds[0]+1):
+                            context = name + ' ' + label
+            except (AttributeError, IndexError, StopIteration):
+                pass
+        if not DCR_HEADER.match(context):
+            continue
+        unit = ('DCR (mOhm)' if re.search(r'(?i)m\s*(?:[ΩΩ]|ohm)', context)
+                else 'DCR (Ohm)' if re.search(r'(?i)[ΩΩ]|ohm', context) else '')
+        if unit and DCR_TYP.search(context) and not DCR_LIMIT.search(context):
+            candidates[col] = unit
+        else:
+            review[col] = 'DCR Typ not confirmed'
+    if len(candidates) > 1:
+        review.update({col: 'Multiple DCR Typ columns; verify winding' for col in candidates})
+        candidates.clear()
+    return candidates, review
+
+
 def pdf_table_specs(doc, text, cfg):
     specs=[]; mechanics=[]
     part_re=re.compile(r'[A-Za-z][A-Za-z0-9._/-]*\d[A-Za-z0-9._/-]*')
@@ -278,6 +752,7 @@ def pdf_table_specs(doc, text, cfg):
             if not re.search(r'(?i)part\s*(?:number|no)',header[0]): continue
             mapping=[PN]; local_tol=''; has_ocl=False
             cleaned=[header_without_footnote(page,table,col,h) for col,h in enumerate(header)]
+            dcr_typ, dcr_review = dcr_columns(table, cells, cleaned, start, width)
             for col,h in enumerate(header[1:],1):
                 clean=cleaned[col]
                 norm=clean.replace('µ','u').replace('μ','u').replace('Ω','Ω').replace('℃','°C').replace('Ԩ','°C')
@@ -288,9 +763,10 @@ def pdf_table_specs(doc, text, cfg):
                         unit={'nh':'nH','uh':'uH','mh':'mH'}[u.group(1).lower()];target=f'Inductance ({unit})';has_ocl=True
                         ts=re.findall(r'(?:±|\+\s*/\s*-)\s*('+NUM+r')\s*%',norm)
                         if len(set(ts))==1 and len(re.findall(r'\d+(?:\.\d+)?\s*%',norm))==1 and not asymmetric_source(norm): local_tol=ts[0]
-                elif re.match(r'(?i)\s*DCR\d*\b',norm):
-                    if re.search(r'(?i)m(?:Ω|ohm)',norm): target='DCR (mOhm)'
-                    elif re.search(r'(?i)Ω|ohm',norm): target='DCR (Ohm)'
+                elif col in dcr_typ:
+                    target=dcr_typ[col]
+                elif col in dcr_review:
+                    header[col]=h+' · '+dcr_review[col]
                 elif re.match(r'(?i)\s*(?:Isat|Irms)',norm):
                     target,evidence=current_target(norm,sat,rise)
                     if target==SKIP:
@@ -414,9 +890,66 @@ def required_field_errors(cfg):
     return errors
 
 
-def derive_preview(cfg, grid, mapping):
+def manual_mapping(category):
+    fields=MANUAL_PROFILES.get(category, {}).get("choices",[])
+    output={"Part Number",SKIP,*fields}
+    if any(f.startswith('Inductance (') for f in fields):output.update(('Inductance (nH)','Inductance (uH)','Inductance (mH)'))
+    if any(f.startswith('DCR (') for f in fields):output.update(('DCR (Ohm)','DCR (mOhm)'))
+    return output
+
+
+def manual_value(key, value):
+    if key == T:
+        if not tol(value):raise ValueError('Confirm a single inductance tolerance, or choose Ignore.')
+        return tol(value)
+    if key in MANUAL_RANGES:
+        m=re.fullmatch(r'(\d+(?:\.\d+)?|\.\d+)(?:\s*[-~～–]\s*(\d+(?:\.\d+)?|\.\d+))?',value.strip())
+        if not m:raise ValueError('Enter a number or a numeric range: '+key)
+        low=fmt(numeric(m[1]))
+        if not m[2]:return low
+        if numeric(m[2])<numeric(m[1]):raise ValueError('Range must go from minimum to maximum: '+key)
+        return low+'~'+fmt(numeric(m[2]))
+    if key == 'turns_ratio':
+        if not re.fullmatch(r'\d+(?:\.\d+)?(?::\d+(?:\.\d+)?)*',value.strip()):
+            raise ValueError('Use a numeric turns ratio, e.g. 1:2.5.')
+        return value.strip()
+    if key == 'smd_case_size':
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.×x -]{0,35}',value.strip()):
+            raise ValueError('Invalid SMD case size.')
+        return value.strip()
+    return fmt(numeric(value))
+
+
+def manual_description(ds, construction, ptype):
+    quantified = {'vin':('Vin','V'),'vout':('Vout','V'),'iout':('Iout','A'),
+                  'impedance_ferrite_bead':('Z','Ω'),'frequency':('f','MHz'),
+                  'idc_max_ferrite_beadmamps':('IDC max','mA'),'imaxamps':('Imax','A'),
+                  'imaxampsdt100c':('Imax @ ΔT 100°C','A'),
+                  'i_rate_amps_drop_25_or_t_40c':('Rated','A'),'i_max_amps_drop_20_t_30c':('Imax','A'),
+                  'rated_voltagevdc':('Rated','VDC'),'vrate_v':('Rated','V'),
+                  'vwithstanding_v':('Withstand','V'),'qmin':('Q min',''),'srfmhzmin':('SRF min','MHz'),
+                  'turns_ratio':('Turns ratio',''),'leakage_inductancemh':('Leakage L','mH'),
+                  'insertion_loss_measurement_db':('Insertion loss','dB'),
+                  'inductance_balance_maxmh':('L balance max','mH'),
+                  'inductance1_2_4_3mh_min':('Winding L min','mH'),
+                  'inductance_difference1_2_4_3mh_max':('Winding ΔL max','mH'),
+                  'insulationresistancem_ohmmin':('Insulation resistance min','MΩ')}
+    if not ds:return ''
+    parts=[]
+    for key,(label,unit) in quantified.items():
+        vals=list(dict.fromkeys(str(row[key]) for row in ds if row.get(key) not in ('',None)))
+        if not vals:continue
+        out=' / '.join(vals)
+        if key not in MANUAL_TEXT and all(re.fullmatch(r'\d+(?:\.\d+)?',v) for v in vals):
+            out=range_text([numeric(v) for v in vals]).replace('.0-','-')
+        parts.append(label+' '+out+((' '+unit) if unit else ''))
+    ordinary=series_description(ds,construction,ptype)
+    return ', '.join(s for s in [ordinary,*parts] if s)
+
+
+def derive_preview(cfg, grid, mapping, manual=False):
     base={k:fmt(numeric(cfg[j])) for k,j in [('dimension_lmm_max','length'),('dimension_wmm_max','width'),('height_mm_max','height')] if str(cfg.get(j,'')).strip()}
-    if cfg.get('tolerance'):
+    if cfg.get('tolerance') and (not manual or T in mapping):
         tt=tol(cfg['tolerance'])
         if tt: base[T]=tt
     ds=[]
@@ -425,6 +958,9 @@ def derive_preview(cfg, grid, mapping):
         for key,value in zip(mapping,line):
             if key==SKIP or value in ('','-','—'): continue
             if key==PN: data[key]=value; continue
+            if manual and key in MANUAL_RANGES|MANUAL_TEXT:
+                data[key]=manual_value(key,value)
+                continue
             if key==T:
                 data[key]=tol(value)
                 continue
@@ -438,24 +974,27 @@ def derive_preview(cfg, grid, mapping):
             data[key]=fmt(numeric(value)) if re.fullmatch(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)',str(value).replace(',','')) else value
         if data.get(PN): ds.append(data)
     ptype=CATS.get(cfg.get('cat',''),'')
-    summary=series_description(ds,cfg.get('construction',''),ptype)
+    summary=(manual_description(ds,cfg.get('construction',''),ptype) if manual
+             else series_description(ds,cfg.get('construction',''),ptype))
     detailed=cfg.get('features','')
     return {'summary_desc': summary, 'detailed_desc': detailed, 'count': len(ds)}
 
 
-def make_records(cfg,grid,mapping):
+def make_records(cfg,grid,mapping,manual=False):
     if cfg['lang'] not in LANGS_PLUS or cfg['cat'] not in CATS or cfg['construction'] not in ('DIP','SMD'):
         raise ValueError('Choose language, category and construction.')
     if not cfg['series'].strip() or not cfg['filename'].strip() or not cfg['filename'].lower().endswith('.pdf'):
         raise ValueError('Series and original PDF filename (including .pdf) are required.')
     if len(mapping)!=len(grid[0]) or mapping.count(PN)!=1: raise ValueError('Map exactly one Part Number column and all source columns.')
+    if manual and not set(mapping)<=manual_mapping(cfg['cat']):
+        raise ValueError('A field is not supported for this manual product category.')
     mapped=[x for x in mapping if x!=SKIP]
     canonical=[L if x.startswith('Inductance (') else D if x.startswith('DCR (') else x for x in mapped]
     if len(canonical)!=len(set(canonical)): raise ValueError('Duplicate target fields in mapping.')
     base={k:fmt(numeric(cfg[j])) for k,j in [('dimension_lmm_max','length'),('dimension_wmm_max','width'),('height_mm_max','height')] if cfg[j].strip()}
     warnings=[]
     raw_tol=cfg['tolerance'].strip()
-    if raw_tol:
+    if raw_tol and (not manual or T in mapping):
         base[T]=tol(raw_tol)
         if not base[T]:warnings.append('Series tolerance is asymmetric or ambiguous; left blank for manual review: '+raw_tol)
     elif cfg.get('asymmetric_source'):
@@ -474,6 +1013,9 @@ def make_records(cfg,grid,mapping):
                 if t: data[key]=t+'%'
                 else: warnings.append(f'{line[mapping.index(PN)]}: ambiguous DCR tolerance {value}; left blank.')
                 continue
+            if manual and key in MANUAL_RANGES|MANUAL_TEXT|{T}:
+                data[key]=manual_value(key,value)
+                continue
             if key==T:
                 data[key]=tol(value)
                 if not data[key]:warnings.append(f'{line[mapping.index(PN)]}: asymmetric or ambiguous tolerance {value}; left blank for manual review.')
@@ -487,14 +1029,14 @@ def make_records(cfg,grid,mapping):
         name=data.get(PN,'')
         if not name or name.casefold() in names: raise ValueError('Missing or duplicate part number: '+name)
         names.add(name.casefold())
-        missing=[k for k in (L,D) if not data.get(k,'')]
+        missing=[L] if not data.get(L,'') else []
         if not data.get(T,''): missing.append(T)
         if rating(data) is None: missing.append('Isat @25°C / Irms / rated current')
-        if missing: raise ValueError(name+': missing required '+', '.join(missing))
+        if missing and not manual: raise ValueError(name+': missing required '+', '.join(missing))
         ds.append(data)
     if not ds: raise ValueError('No valid product rows parsed.')
     ptype=CATS[cfg['cat']]
-    parent_summary=cfg.get('summary_desc','').strip() or series_description(ds,cfg['construction'],ptype)
+    parent_summary=cfg.get('summary_desc','').strip() or (manual_description(ds,cfg['construction'],ptype) if manual else series_description(ds,cfg['construction'],ptype))
     parent_detailed=cfg.get('detailed_desc','').strip() or cfg.get('features','').strip()
     result=[]
     langs=LANGS if cfg['lang']=='all' else [cfg['lang']]
@@ -514,11 +1056,12 @@ def make_records(cfg,grid,mapping):
         for data in ds:
             rr=['']*N; name=data[PN]
             rr[:8]=[lang,'child',parent,name,slug(name),cfg['cat'],parent,'']
-            desc=child_description(data,cfg['construction'],ptype)
+            desc=manual_description([data],cfg['construction'],ptype) if manual else child_description(data,cfg['construction'],ptype)
             rr[12]=desc; rr[17]=cfg['filename']
             for k,v in data.items():
                 if k in H[19:] and k not in BLANK: setval(rr,k,v+'%' if k==T and v else v)
             setval(rr,'construction',cfg['construction']); setval(rr,DESC,desc)
+            if manual: rr.extend(data.get(k,'') for k in MANUAL_EXTRA)
             result.append(rr)
     if len({r[0]+'|'+r[4] for r in result})!=len(result): raise ValueError('Duplicate generated language/URL slugs; review part numbers/series.')
     return result,warnings
