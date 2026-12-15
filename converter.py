@@ -686,6 +686,45 @@ def referenced_dimensions(text, tables, rows, mapping, headers, cfg):
         return
 
 
+DCR_HEADER = re.compile(r'(?i)^\s*DCR(?:\s*\d+)?\b')
+DCR_TYP = re.compile(r'(?i)\b(?:typ(?:ical)?|nominal)\b')
+DCR_LIMIT = re.compile(r'(?i)\b(?:max(?:imum)?|min(?:imum)?)\b')
+
+
+def dcr_columns(table, cells, cleaned, start, width):
+    """Use the labeled typical subcolumn only; never derive Typ from Max or a tolerance."""
+    candidates, review = {}, {}
+    for col in range(1, width):
+        label = cleaned[col]
+        context = label
+        # A merged DCR heading can supply the unit to a separately ruled Typ subcolumn.
+        if not DCR_HEADER.match(label) and re.match(r'(?i)^\s*(?:typ(?:ical)?|nominal|max(?:imum)?|min(?:imum)?)\b', label):
+            try:
+                child = next(r.cells[col] for r in table.rows[start:] if r.cells[col] is not None)
+                bounds = child[0], child[2]
+                for row_index in range(start):
+                    for group_index, group in enumerate(table.rows[row_index].cells):
+                        name = cells[row_index][group_index]
+                        if (group and group_index != col and DCR_HEADER.match(name)
+                                and group[0] <= bounds[0]+1 and group[2] >= bounds[1]-1
+                                and group[2]-group[0] > bounds[1]-bounds[0]+1):
+                            context = name + ' ' + label
+            except (AttributeError, IndexError, StopIteration):
+                pass
+        if not DCR_HEADER.match(context):
+            continue
+        unit = ('DCR (mOhm)' if re.search(r'(?i)m\s*(?:[ΩΩ]|ohm)', context)
+                else 'DCR (Ohm)' if re.search(r'(?i)[ΩΩ]|ohm', context) else '')
+        if unit and DCR_TYP.search(context) and not DCR_LIMIT.search(context):
+            candidates[col] = unit
+        else:
+            review[col] = 'DCR Typ not confirmed'
+    if len(candidates) > 1:
+        review.update({col: 'Multiple DCR Typ columns; verify winding' for col in candidates})
+        candidates.clear()
+    return candidates, review
+
+
 def pdf_table_specs(doc, text, cfg):
     specs=[]; mechanics=[]
     part_re=re.compile(r'[A-Za-z][A-Za-z0-9._/-]*\d[A-Za-z0-9._/-]*')
@@ -713,6 +752,7 @@ def pdf_table_specs(doc, text, cfg):
             if not re.search(r'(?i)part\s*(?:number|no)',header[0]): continue
             mapping=[PN]; local_tol=''; has_ocl=False
             cleaned=[header_without_footnote(page,table,col,h) for col,h in enumerate(header)]
+            dcr_typ, dcr_review = dcr_columns(table, cells, cleaned, start, width)
             for col,h in enumerate(header[1:],1):
                 clean=cleaned[col]
                 norm=clean.replace('µ','u').replace('μ','u').replace('Ω','Ω').replace('℃','°C').replace('Ԩ','°C')
@@ -723,9 +763,10 @@ def pdf_table_specs(doc, text, cfg):
                         unit={'nh':'nH','uh':'uH','mh':'mH'}[u.group(1).lower()];target=f'Inductance ({unit})';has_ocl=True
                         ts=re.findall(r'(?:±|\+\s*/\s*-)\s*('+NUM+r')\s*%',norm)
                         if len(set(ts))==1 and len(re.findall(r'\d+(?:\.\d+)?\s*%',norm))==1 and not asymmetric_source(norm): local_tol=ts[0]
-                elif re.match(r'(?i)\s*DCR\d*\b',norm):
-                    if re.search(r'(?i)m(?:Ω|ohm)',norm): target='DCR (mOhm)'
-                    elif re.search(r'(?i)Ω|ohm',norm): target='DCR (Ohm)'
+                elif col in dcr_typ:
+                    target=dcr_typ[col]
+                elif col in dcr_review:
+                    header[col]=h+' · '+dcr_review[col]
                 elif re.match(r'(?i)\s*(?:Isat|Irms)',norm):
                     target,evidence=current_target(norm,sat,rise)
                     if target==SKIP:
@@ -879,7 +920,7 @@ def manual_value(key, value):
     return fmt(numeric(value))
 
 
-def manual_description(ds, construction, ptype, cfg):
+def manual_description(ds, construction, ptype):
     quantified = {'vin':('Vin','V'),'vout':('Vout','V'),'iout':('Iout','A'),
                   'impedance_ferrite_bead':('Z','Ω'),'frequency':('f','MHz'),
                   'idc_max_ferrite_beadmamps':('IDC max','mA'),'imaxamps':('Imax','A'),
@@ -892,11 +933,7 @@ def manual_description(ds, construction, ptype, cfg):
                   'inductance_balance_maxmh':('L balance max','mH'),
                   'inductance1_2_4_3mh_min':('Winding L min','mH'),
                   'inductance_difference1_2_4_3mh_max':('Winding ΔL max','mH'),
-                  'dcr1_24_3mw_max':('Winding DCR max','mΩ'),
-                  'insulationresistancem_ohmmin':('Insulation resistance min','MΩ'),
-                  'inductor_diameter_max':('Diameter max','mm'),
-                  'lead_spacing_typical_in_mm':('Lead spacing typ','mm'),
-                  'smd_case_size':('Case','')}
+                  'insulationresistancem_ohmmin':('Insulation resistance min','MΩ')}
     if not ds:return ''
     parts=[]
     for key,(label,unit) in quantified.items():
@@ -906,9 +943,6 @@ def manual_description(ds, construction, ptype, cfg):
         if key not in MANUAL_TEXT and all(re.fullmatch(r'\d+(?:\.\d+)?',v) for v in vals):
             out=range_text([numeric(v) for v in vals]).replace('.0-','-')
         parts.append(label+' '+out+((' '+unit) if unit else ''))
-    dims=[str(cfg.get(k,'')).strip() for k in ('length','width','height')]
-    if all(re.fullmatch(r'(?:\d+(?:\.\d+)?|\.\d+)',d) and numeric(d)>0 for d in dims):
-        parts.append(' × '.join(fmt(numeric(d)) for d in dims)+' mm')
     ordinary=series_description(ds,construction,ptype)
     return ', '.join(s for s in [ordinary,*parts] if s)
 
@@ -940,7 +974,7 @@ def derive_preview(cfg, grid, mapping, manual=False):
             data[key]=fmt(numeric(value)) if re.fullmatch(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)',str(value).replace(',','')) else value
         if data.get(PN): ds.append(data)
     ptype=CATS.get(cfg.get('cat',''),'')
-    summary=(manual_description(ds,cfg.get('construction',''),ptype,cfg) if manual
+    summary=(manual_description(ds,cfg.get('construction',''),ptype) if manual
              else series_description(ds,cfg.get('construction',''),ptype))
     detailed=cfg.get('features','')
     return {'summary_desc': summary, 'detailed_desc': detailed, 'count': len(ds)}
@@ -995,14 +1029,14 @@ def make_records(cfg,grid,mapping,manual=False):
         name=data.get(PN,'')
         if not name or name.casefold() in names: raise ValueError('Missing or duplicate part number: '+name)
         names.add(name.casefold())
-        missing=[k for k in (L,D) if not data.get(k,'')]
+        missing=[L] if not data.get(L,'') else []
         if not data.get(T,''): missing.append(T)
         if rating(data) is None: missing.append('Isat @25°C / Irms / rated current')
         if missing and not manual: raise ValueError(name+': missing required '+', '.join(missing))
         ds.append(data)
     if not ds: raise ValueError('No valid product rows parsed.')
     ptype=CATS[cfg['cat']]
-    parent_summary=cfg.get('summary_desc','').strip() or (manual_description(ds,cfg['construction'],ptype,cfg) if manual else series_description(ds,cfg['construction'],ptype))
+    parent_summary=cfg.get('summary_desc','').strip() or (manual_description(ds,cfg['construction'],ptype) if manual else series_description(ds,cfg['construction'],ptype))
     parent_detailed=cfg.get('detailed_desc','').strip() or cfg.get('features','').strip()
     result=[]
     langs=LANGS if cfg['lang']=='all' else [cfg['lang']]
@@ -1022,7 +1056,7 @@ def make_records(cfg,grid,mapping,manual=False):
         for data in ds:
             rr=['']*N; name=data[PN]
             rr[:8]=[lang,'child',parent,name,slug(name),cfg['cat'],parent,'']
-            desc=manual_description([data],cfg['construction'],ptype,cfg) if manual else child_description(data,cfg['construction'],ptype)
+            desc=manual_description([data],cfg['construction'],ptype) if manual else child_description(data,cfg['construction'],ptype)
             rr[12]=desc; rr[17]=cfg['filename']
             for k,v in data.items():
                 if k in H[19:] and k not in BLANK: setval(rr,k,v+'%' if k==T and v else v)

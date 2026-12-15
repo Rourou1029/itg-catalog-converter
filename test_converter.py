@@ -49,7 +49,7 @@ class CurrentDefinitionTests(unittest.TestCase):
     NOTES = """Notes:
 4. Isat1,Isat2 & Isat3: DC current that will cause inductance to drop approximately by 20%.
 5. Irms: DC current for an approximate temperature rise of 40°C without core loss, Derating is necessary for AC currents."""
-    HEADERS = ['ITG Part Number','OCL 1 (nH) ± 15%','L @ Isat1 2 (nH) Min.','DCR 3 (mΩ) ± 10%','Isat1 (A) @25℃','Isat2 4 (A) @75°C','Isat3 4 (A) @100°C','Irms 5 (A) @25°C']
+    HEADERS = ['ITG Part Number','OCL 1 (nH) ± 15%','L @ Isat1 2 (nH) Min.','DCR 3 (mΩ) Typ. ± 10%','Isat1 (A) @25℃','Isat2 4 (A) @75°C','Isat3 4 (A) @100°C','Irms 5 (A) @25°C']
     EXPECTED = ['isat2amps_25c_drop_20','isat4amps_75c_drop_20','isat6amps_100c_drop_20','irmsamps_dt40c']
     def test_l101423a_notes(self):
         sat,rise=c.current_definitions(self.NOTES+'\n'+('footer text '*100))
@@ -144,7 +144,7 @@ class DimensionFallbackTests(unittest.TestCase):
         self.assertFalse(bad)
     def test_no_synthetic_dcr_column(self):
         from types import SimpleNamespace as NS
-        header=['ITG Part Number','OCL (uH) ±20%','DCR (mΩ) ±10%']
+        header=['ITG Part Number','OCL (uH) ±20%','DCR (mΩ) Typ. ±10%']
         data=[['SQ10A-R33MHF','0.33','1.30']]
         table=NS(extract=lambda:[header]+data)
         page=NS(get_text=lambda *a,**k:'Electrical Characteristics',find_tables=lambda:NS(tables=[table]))
@@ -152,5 +152,44 @@ class DimensionFallbackTests(unittest.TestCase):
         self.assertEqual(rows,data)
         self.assertEqual(mapping,[c.PN,'Inductance (uH)','DCR (mOhm)'])
         self.assertEqual(headers,header)
+
+class TypicalDCRTests(unittest.TestCase):
+    def test_limits_and_unknown_never_serve_as_typical(self):
+        header=['ITG Part Number','DCR (mΩ) Max.','DCR (mΩ) Typ.','DCR (mΩ)']
+        typical, review=c.dcr_columns(None,[header],header,1,len(header))
+        self.assertEqual(typical,{2:'DCR (mOhm)'})
+        self.assertEqual(set(review),{1,3})
+        header=['ITG Part Number','DCR 1 (Ω) Nominal','DCR 2 (Ω) Typical']
+        typical, review=c.dcr_columns(None,[header],header,1,len(header))
+        self.assertEqual(typical,{})
+        self.assertEqual(set(review),{1,2})
+
+    def test_typical_subcolumn_in_merged_group(self):
+        from types import SimpleNamespace as NS
+        cells=[['ITG Part Number','DCR (mΩ)',''],['','Max.','Typ.'],['X-100','0.25','0.23']]
+        bounds=[(0,0,10,5),(10,0,20,5),(20,0,30,5)]
+        table=NS(rows=[NS(cells=[bounds[0],(10,0,30,5),None]),NS(cells=bounds),NS(cells=bounds)])
+        header=['ITG Part Number','DCR (mΩ) Max.','Typ.']
+        self.assertEqual(c.dcr_columns(table,cells,header,2,3)[0],{2:'DCR (mOhm)'})
+
+    def test_manual_descriptions_exclude_dimensions_but_export_dimensions(self):
+        cfg=dict(lang='en',cat='power-bead',series='AFA41405A',construction='SMD',
+                 filename='AFA41405A.pdf',length='10.20',width='4.60',height='10',
+                 rev='A.1',tolerance='',detailed_desc='Features',summary_desc='')
+        rows=[['AFA41405A-100L','100','15','0.23','79']]
+        mapping=[c.PN,'Inductance (nH)',c.T,'DCR (mOhm)','irmsamps_dt40c']
+        derived=c.derive_preview(cfg,rows,mapping,manual=True)
+        changed=c.derive_preview({**cfg,'width':'6.1'},rows,mapping,manual=True)
+        self.assertEqual(derived['summary_desc'],changed['summary_desc'])
+        records,_=c.make_records(cfg,rows,mapping,manual=True)
+        for record in records:
+            self.assertEqual(record[12],record[c.H.index(c.DESC)])
+            self.assertIn('0.23mOhm',record[12])
+            self.assertNotIn(' mm',record[12])
+            self.assertEqual(record[c.H.index('dimension_wmm_max')],'4.6')
+        self.assertEqual(records[1][c.H.index(c.D)],'0.23')
+        rows[0][3]=''
+        results,_=c.make_records(cfg,rows,mapping,manual=True)
+        self.assertEqual(results[1][c.H.index(c.D)],'')
 
 if __name__=='__main__': unittest.main(verbosity=2)
