@@ -1,18 +1,18 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ITG 規格書型錄轉換器 V3.0.12</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ITG 規格書型錄轉換器 V3.0.13</title>
 <style>
 :root{--brand:#8b2942;--soft:#f6f2f4;--line:#e4d6dc;--bad:#b3261e;--ok:#426b1f}
 *{box-sizing:border-box}body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial;margin:0;background:#fafafa;color:#222}header{padding:20px 24px;border-bottom:1px solid #eee;background:white;display:flex;align-items:center;gap:14px}header b{font-size:22px;color:var(--brand)}h1{font-size:28px;margin:0}small{color:#666}main{max-width:1320px;margin:auto;padding:18px}section{background:white;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px}section h2{font-size:16px;margin:0 0 14px;color:var(--brand)}label{display:block;font-size:12px;margin:0 0 5px;color:#444;font-weight:600}input,select,textarea,button{font:inherit;border:1px solid #d2d2d2;border-radius:10px;padding:9px 11px;background:white}input:not([type=file]),select,textarea{width:100%}textarea{resize:vertical;font:12px ui-monospace,Consolas,monospace}button{cursor:pointer;font-weight:700}button.primary{background:var(--brand);color:white;border-color:var(--brand)}button.subtle{background:#f7f7f7}#skipImage[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:white}button:disabled{opacity:.45;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}.scroll{overflow:auto;max-height:360px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #eee;vertical-align:top;white-space:nowrap}th{position:sticky;top:0;background:#f4f5f7}.muted{color:#666;font-size:12px}#warnings{white-space:pre-wrap;color:#85541c;font-size:12px;max-height:220px;overflow:auto}.status{padding:10px 14px;background:#f2e8eb;border-radius:10px;overflow-wrap:anywhere;margin-bottom:16px}.bad{color:var(--bad)}.ok{color:var(--ok)}.required{border-color:var(--bad)!important;background:#fff5f5!important}.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#f0eef0;font-size:12px}.mapping-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.imgbox{border:1px dashed #ccc;border-radius:12px;padding:12px;background:#fff}.previewwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.canvasbox{width:400px}.canvasframe{width:400px;height:300px;background:linear-gradient(#f8f8f8,#f8f8f8);border:1px solid #ddd;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}.canvasframe canvas{width:400px;height:300px}.batchlist{list-style:none;padding:0;margin:0}.batchlist li{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;gap:12px}.hidden{display:none}@media(max-width:980px){.grid,.grid3{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.canvasbox,.canvasframe{width:100%}.canvasframe canvas{max-width:100%;height:auto}}@media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}}
 header{flex-wrap:wrap}.ui-language{margin-inline-start:auto}.ui-language select{min-width:92px;width:auto}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}@media(max-width:520px){header{padding:12px;gap:8px}header h1{font-size:17px}header b{font-size:18px}.ui-language select{min-width:0;padding:6px 8px}.previewwrap>div:last-child{min-width:0!important}.grid3>div{grid-column:1/-1!important}input[type=file]{max-width:100%}}
 #autoElectricalPanel[hidden]{display:none}#manualElectricalPanel{padding:4px 12px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}.manual-units{align-items:end}.manual-scroll td input{min-width:90px}.manual-scroll td:first-child input{min-width:160px}.manual-scroll th select{min-width:184px}.manual-scroll th button{margin-top:4px;padding:3px 7px;font-size:12px}.manual-scroll .ignore-toggle{display:flex;align-items:center;gap:5px;font-weight:400;margin-top:4px}.manual-scroll .ignore-toggle input{width:auto}.manual-scroll th{white-space:normal;min-width:132px}.manual-scroll td input:disabled{background:#f6f4f4}#manualConfirm{width:auto;vertical-align:middle}#manualConfirmLabel{display:inline-block;padding:8px;border-radius:8px}
 </style>
-<body><header><b>ITG</b><div><h1 data-ui="title">規格書型錄轉換器</h1><small data-ui="edition">網頁版 · V3.0.12</small></div><div class="ui-language"><label for="uiLanguage" class="sr-only" data-ui="locale">介面語言</label><select id="uiLanguage"><option value="zh-Hant" lang="zh-Hant">中文</option><option value="en" lang="en">English</option></select></div></header><main>
+<body><header><b>ITG</b><div><h1 data-ui="title">規格書型錄轉換器</h1><small data-ui="edition">網頁版 · V3.0.13</small></div><div class="ui-language"><label for="uiLanguage" class="sr-only" data-ui="locale">介面語言</label><select id="uiLanguage"><option value="zh-Hant" lang="zh-Hant">中文</option><option value="en" lang="en">English</option></select></div></header><main>
 <div id="status" class="status" data-ui="ready">請選擇 PDF 開始。</div>
 <section><h2 data-ui="import">01／匯入資料</h2>
   <div class="two">
     <div>
       <label for="pdfs" data-ui="datasheets">規格書（PDF，可多選）</label>
       <input type="file" id="pdfs" accept=".pdf" multiple>
-      <div class="bar"><button id="next" data-ui="next">下一份 PDF</button><button id="convert" class="primary" data-ui="convert">轉換</button><span id="queue" class="muted"></span></div>
+      <div class="bar"><button id="convert" class="primary" data-ui="convert">轉換</button><span id="queue" class="muted"></span></div>
     </div>
     <div>
       <label for="replaceImage" data-ui="manualImage">手動上傳產品圖（選填，可替換擷取圖）</label>
@@ -74,7 +74,7 @@ header{flex-wrap:wrap}.ui-language{margin-inline-start:auto}.ui-language select{
     <div style="flex:1;min-width:300px">
       <div id="warnings"></div>
       <div class="scroll"><table id="preview"></table></div>
-      <div class="bar"><button class="primary" id="add" disabled data-ui="add">新增此系列</button><button id="addnext" disabled data-ui="addNext">新增下一個系列</button><span id="rowcount" class="muted"></span></div>
+      <div class="bar"><button class="primary" id="add" disabled data-ui="add">新增此系列</button><span id="rowcount" class="muted"></span></div>
     </div>
   </div>
 </section>
@@ -118,11 +118,10 @@ const UI={
   "manualCurrentInvalid": ["Choose a distinct condition for each current column containing values.", "有填數值的電流欄須選擇條件，且不可重複。"],
   "queuedFile": ["{0} · {1} PDFs remaining", "{0} · 待處理 PDF：{1} 份"],
   "title": ["Datasheet Catalog Converter", "規格書型錄轉換器"],
-  "edition": ["Web Edition · V3.0.12", "網頁版 · V3.0.12"],
+  "edition": ["Web Edition · V3.0.13", "網頁版 · V3.0.13"],
   "ready": ["Ready. Select a PDF to begin.", "請選擇 PDF 開始。"],
   "import": ["01 / Import", "01／匯入資料"],
   "datasheets": ["Datasheets (PDF, multiple allowed)", "規格書（PDF，可多選）"],
-  "next": ["Next PDF", "下一份 PDF"],
   "convert": ["Convert", "轉換"],
   "manualImage": ["Manual product image (optional)", "手動上傳產品圖（選填，可替換擷取圖）"],
   "imageInfo": ["Output: transparent PNG, 400 × 300", "輸出：透明 PNG，400 × 300"],
@@ -148,7 +147,6 @@ const UI={
   "reextract": ["Re-extract image", "重新擷取圖片"],
   "transparent": ["Transparent PNG, 400 × 300. Manual uploads get background removal without projection scaling.", "透明 PNG，400 × 300。手動上傳圖只去背，不套用投影縮放。"],
   "add": ["Add this series", "新增此系列"],
-  "addNext": ["Add next series", "新增下一個系列"],
   "batch": ["05 / Batch export", "05／批次輸出"],
   "exportClass": ["Download class_export.xlsx", "下載 class_export.xlsx"],
   "exportCsv": ["Download data_export.csv", "下載 data_export.csv"],
@@ -207,7 +205,7 @@ const UI={
   "batchRow": ["{0} rows", "{0} 列"],
   "duplicateUrl": ["Duplicate language and URL. Remove the existing series first.", "語系與網址重複，請先移除舊系列。"],
   "duplicateImage": ["Duplicate image filename. Remove the existing series first.", "圖片檔名重複，請先移除舊系列。"],
-  "addedNext": ["Series added. Click Next PDF to continue.", "已加入批次，請按「下一份 PDF」繼續。"],
+  "addedNext": ["Series added. Click Convert to process the next PDF.", "已加入批次。按「轉換」處理下一份 PDF。"],
   "added": ["Series added. Select another PDF or download the batch.", "已加入批次，可選擇新 PDF 或下載。"],
   "confirmClear": ["Clear the batch?", "要清空批次嗎？"],
   "classError": ["Class export failed: {0}", "類別匯出失敗：{0}"],
@@ -231,7 +229,7 @@ const status=(k,...args)=>ui($('status'),k,...args);
 const rawStatus=text=>raw($('status'),text);
 function applyLocale(){
   document.documentElement.lang=uiLang;
-  document.title=uiLang==='en'?'ITG Catalog Converter V3.0.12':'ITG 規格書型錄轉換器 V3.0.12';
+  document.title=uiLang==='en'?'ITG Catalog Converter V3.0.13':'ITG 規格書型錄轉換器 V3.0.13';
   langSelect.value=uiLang;
   for(const el of document.querySelectorAll('[data-ui]')){
     if(bindings.has(el))el.textContent=bindings.get(el)();
@@ -261,14 +259,14 @@ function invalid(el,bad=true){ if(!el)return; el.classList.toggle('required',bad
 function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'')}
 function syncSeries(){ $('sub').value=slug($('series').value) }
 function fileBaseName(path){ return String(path||'').split(/[\\/]/).pop() }
-function invalidate(){ editEpoch++;if(manualElectrical) $('manualConfirm').checked=false; pending=null; $('add').disabled=true; $('addnext').disabled=true; dirty=true; bind($('rowcount'),'dirty'); $('preview').replaceChildren(); $('warnings').textContent='' }
+function invalidate(){ editEpoch++;if(manualElectrical) $('manualConfirm').checked=false; pending=null; $('add').disabled=true;  dirty=true; bind($('rowcount'),'dirty'); $('preview').replaceChildren(); $('warnings').textContent='' }
 function setup(){
   $('manualElectrical').onclick=()=>setElectricalMode(!manualElectrical);
   $('manualAddPart').onclick=()=>{readManualFields();manualParts.push(blankManualPart());renderManualFields();manualChanged();};
   $('manualAddCurrent').onclick=()=>{readManualFields();const key=$('manualFieldPicker').value;if(!key)return;manualColumns.push({key,ignore:false});manualParts.forEach(row=>row.push(''));renderManualFields();manualChanged();};
   $('manualFieldPicker').onchange=()=>$('manualAddCurrent').disabled=!$('manualFieldPicker').value;
   for(const id of ['manualUnitL','manualUnitD']) $(id).onchange=manualChanged;
-  $('manualConfirm').onchange=()=>{pending=null;$('add').disabled=true;$('addnext').disabled=true;invalid($('manualConfirmLabel'),false);};
+  $('manualConfirm').onchange=()=>{pending=null;$('add').disabled=true;invalid($('manualConfirmLabel'),false);};
   for(let [id,label] of fields){let d=node('div'); const fieldLabel=bind(node('label'),'field_'+id);fieldLabel.htmlFor=id;d.append(fieldLabel); let el=node(['lang','cat','construction'].includes(id)?'select':'input'); el.id=id; if(id==='tolerance')el.placeholder=t('seriesTolExample'); if(id==='lang') opts(el,[['all','all'],...config.langs.map(x=>[x,x])]); if(id==='cat') opts(el,[['','choose'],...Object.entries(config.cats).map(([k,v])=>[k,()=>((uiLang==='en'?v:CATEGORY_ZH[k]||v)+' · '+k)])]); if(id==='construction') opts(el,[['','choose'],['SMD','SMD'],['DIP','DIP']]); if(id==='sub'||id==='image_filename') el.readOnly=true; d.append(el); $('settings').append(d); el.addEventListener('input',()=>{ if(id==='series') syncSeries(); if(['series','rev'].includes(id)) syncImageName(); if(id==='cat'&&manualElectrical)loadCategoryFields();
        if(['cat','construction','tolerance'].includes(id)){if(!manualElectrical)summaryEdited=false;refreshDerived();}
        if(['length','width','height'].includes(id)){renderCanvas();if(manualElectrical&&!summaryEdited)refreshDerived();} invalidate(); validateRequired(false);}) }
@@ -277,7 +275,7 @@ function setup(){
   status('ready')
 }
 async function api(path,data){ let r=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); let j=await r.json(); if(!r.ok) throw Error(j.error||r.status); return j }
-function canDiscard(){ return !dirty || confirm(t('discard')) }
+function canDiscard(){ return (!dirty&&!pending) || confirm(t('discard')) }
 function clearCurrent(keepQueue=true){ editEpoch++;resetManualFields(); deriveID++;current=null; pending=null; dirty=false; summaryEdited=false; sourceImage=''; manualImage=false; skipImage=false; origImage=''; headerHints=[]; $('source').value=''; $('rows').value=''; $('summary_desc').value=''; $('detailed_desc').value=''; $('mapping').replaceChildren(); $('preview').replaceChildren(); $('warnings').textContent=''; clearText($('imgwarn'),''); bind($('imgname'),'noImage'); clearText($('rowcount'),''); $('replaceImage').value=''; $('scale').value=100; renderCanvas(); if(!keepQueue){queue=[]; $('pdfs').value=''; clearText($('queue'),'');} for(let [id] of fields){ if(id==='lang') $('lang').value='all'; else if(id==='sub') $('sub').value=''; else $(id).value=''; invalid($(id),false) } }
 function loadExtracted(j){ const keepSkip=skipImage; clearCurrent(true); skipImage=keepSkip; current=j; const cfg=j.cfg||{}; for(let [id] of fields){ if(id==='sub') continue; if($(id)) $(id).value=cfg[id]||'' } if(!$('lang').value) $('lang').value='all'; syncSeries(); $('source').value=j.text||''; $('rows').value=j.rows||''; $('summary_desc').value=cfg.summary_desc||''; $('detailed_desc').value=cfg.detailed_desc||cfg.features||''; origImage=j.image||''; sourceImage=origImage; clearText($('imgwarn'),j.image_warning||''); syncImageName(); headerHints=j.headers||[]; buildMapping(j.mapping||[]); renderCanvas(); dirty=true; const suggested=!j.rows?.trim()||!hasElectricalMappings(j.mapping||[]);$('manualSuggested').hidden=!suggested;status('loaded',cfg.filename||'PDF'); validateRequired(false); window.scrollTo({top:0,behavior:'smooth'}) }
 let editEpoch=0,manualElectrical=false,manualColumns=[],manualParts=[],manualCategory=null;
@@ -469,9 +467,8 @@ function readData(f){return new Promise((res,rej)=>{const r=new FileReader();r.o
 function syncImageName(){let rev=$('rev').value.trim().replaceAll('.','_'),ser=$('series').value.trim();let d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let part=t=>d.find(x=>x.type===t).value;let name=!skipImage&&sourceImage&&/^[A-Za-z0-9_-]+$/.test(ser)&&/^[A-Za-z0-9_-]+$/.test(rev)?`${ser}_Series_REV_${rev}_${part('year')}${part('month')}${part('day')}.png`:'';$('image_filename').value=name;if(name)clearText($('imgname'),name);else bind($('imgname'),skipImage?'skipImage':'noImage')}
 function selectNext(){if(busy||!queue.length){status('noPdfs');return}if(!canDiscard())return;clearCurrent(true);activeFile=queue.shift();$('filename').value=activeFile.name;bind($('queue'),'queuedFile',activeFile.name,queue.length);status('selected',activeFile.name)}
 async function runExtract(file){if(busy)return;if(file.size>25*1024*1024)throw Error(t('pdfTooLarge'));busy=true;try{status('reading',file.name);const data=await readData(file);const j=await api('/api/extract',{pdf:data.split(',')[1],filename:file.name});loadExtracted(j)}finally{busy=false}}
-async function convertCurrent(){if(!activeFile&&queue.length)selectNext();if(!activeFile){status('selectPdf');return}if(!canDiscard())return;await runExtract(activeFile)}
+async function convertCurrent(){if(busy)return;if(!activeFile&&queue.length){selectNext();if(!activeFile)return;}if(!activeFile){status('selectPdf');return}if(!canDiscard())return;await runExtract(activeFile)}
 $('pdfs').onchange=()=>{if(busy)return;if(!canDiscard())return;queue=[...$('pdfs').files];activeFile=null;dirty=false;selectNext()};
-$('next').onclick=selectNext;
 $('convert').onclick=()=>convertCurrent().catch(e=>status('error',e.message));
 $('parse').onclick=()=>{if(activeFile&&canDiscard())runExtract(activeFile).catch(e=>rawStatus(e.message));else status('importPdf')};
 $('makemap').onclick=()=>{const old=[...$('mapping').querySelectorAll('select')].map(s=>s.value);buildMapping(old);invalidate();summaryEdited=false;refreshDerived()};
@@ -543,11 +540,11 @@ const reviewedManual=manualElectrical;
 if(reviewedManual&&!$('manualConfirm').checked){invalid($('manualConfirmLabel'),true);status('manualConfirmFirst');$('manualConfirm').focus();return;}
 invalidate();if(reviewedManual)$('manualConfirm').checked=true;
 const submitEpoch=editEpoch, cfg=collectCfg();
-if(!skipImage&&!cfg.image_filename)throw Error(t('badFilename'));const omitImage=skipImage;const rendered=await renderCanvas();if(omitImage!==skipImage||submitEpoch!==editEpoch||reviewedManual!==manualElectrical||(reviewedManual&&!$('manualConfirm').checked))return;if(!omitImage&&!rendered)throw Error($('scaleHint').textContent||t('missingImage'));const submittedRender=renderID;let j=await api('/api/convert',{cfg,...payload,confirm_manual:reviewedManual}); if(submittedRender!==renderID||submitEpoch!==editEpoch||reviewedManual!==manualElectrical||(reviewedManual&&!$('manualConfirm').checked))return; if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('fixRequired'); return; } pending={records:j.records,cfg,scale:Number($('scale').value||100),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(reviewedManual?[t('manualConfirmed')]:[]), ...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? [t('asymWarning')] : [])].join('\n'); const preview=$('preview'); preview.replaceChildren(); const keys=reviewedManual?[...config.headers[1],'vin','vout','iout']:config.headers[1];const idx=[0,1,3,4,5,6,12,13,14,17,...keys.map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',keys[i]||config.headers[0][i])); preview.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i]??'')); preview.append(tr) } bind($('rowcount'),'records',j.records.length); $('add').disabled=false; $('addnext').disabled=false; dirty=false; status('reviewReady') } catch(e){ status('error',e.message) } }
+if(!skipImage&&!cfg.image_filename)throw Error(t('badFilename'));const omitImage=skipImage;const rendered=await renderCanvas();if(omitImage!==skipImage||submitEpoch!==editEpoch||reviewedManual!==manualElectrical||(reviewedManual&&!$('manualConfirm').checked))return;if(!omitImage&&!rendered)throw Error($('scaleHint').textContent||t('missingImage'));const submittedRender=renderID;let j=await api('/api/convert',{cfg,...payload,confirm_manual:reviewedManual}); if(submittedRender!==renderID||submitEpoch!==editEpoch||reviewedManual!==manualElectrical||(reviewedManual&&!$('manualConfirm').checked))return; if(j.errors?.length){ $('warnings').textContent=j.errors.join('\n'); status('fixRequired'); return; } pending={records:j.records,cfg,scale:Number($('scale').value||100),image:rendered,image_filename:$('image_filename').value.trim()}; $('warnings').textContent=[...(reviewedManual?[t('manualConfirmed')]:[]), ...(j.warnings||[]), ...(cfg.asymmetric_source && !cfg.tolerance ? [t('asymWarning')] : [])].join('\n'); const preview=$('preview'); preview.replaceChildren(); const keys=reviewedManual?[...config.headers[1],'vin','vout','iout']:config.headers[1];const idx=[0,1,3,4,5,6,12,13,14,17,...keys.map((h,i)=>i>=19&&j.records.some(r=>r[i])?i:-1).filter(i=>i>=0)]; let head=node('tr'); for(let i of idx) head.append(node('th',keys[i]||config.headers[0][i])); preview.append(head); for(let r of j.records){ let tr=node('tr'); for(let i of idx) tr.append(node('td',r[i]??'')); preview.append(tr) } bind($('rowcount'),'records',j.records.length); $('add').disabled=false;  dirty=false; status('reviewReady') } catch(e){ status('error',e.message) } }
 $('review').onclick=submitReview;
 function renderBatch(){ const list=$('batchlist'); list.replaceChildren(); for(let [i,b] of batch.entries()){ let li=node('li'); let left=node('div'); left.append(node('b',b.cfg.series),formatBound(node('span'),()=> ' · '+t('batchRow',b.records.length)+' · '+(b.image_filename||t('noImage')))); let right=node('div'); let rm=bind(node('button'),'remove'); rm.onclick=()=>{batch.splice(i,1); renderBatch()}; right.append(rm); li.append(left,right); list.append(li) } const total=batch.reduce((n,b)=>n+b.records.length,0); bind($('batchcount'),'records',total); $('exportClass').disabled=!batch.length; $('exportCsv').disabled=!batch.length; $('exportZip').disabled=!batch.some(b=>b.image&&b.image_filename) }
-function addSeries(resetAfter=false){ if(!pending) return; let existing=new Set(batch.flatMap(b=>b.records.map(r=>r[0]+'|'+r[4]))); if(pending.records.some(r=>existing.has(r[0]+'|'+r[4]))){ status('duplicateUrl'); return } if(pending.image_filename&&batch.some(b=>b.image_filename===pending.image_filename)){status('duplicateImage');return}batch.push(pending);pending=null;activeFile=null;clearCurrent(true);$('pdfs').value='';if(queue.length)bind($('queue'),'queueCount',queue.length);else clearText($('queue'));$('add').disabled=true;$('addnext').disabled=!queue.length;renderBatch();window.scrollTo({top:0,behavior:'smooth'});status(queue.length?'addedNext':'added') }
-$('add').onclick=()=>addSeries(false); $('addnext').onclick=()=>{if(pending)addSeries(true);else selectNext()};
+function addSeries(){ if(!pending) return; let existing=new Set(batch.flatMap(b=>b.records.map(r=>r[0]+'|'+r[4]))); if(pending.records.some(r=>existing.has(r[0]+'|'+r[4]))){ status('duplicateUrl'); return } if(pending.image_filename&&batch.some(b=>b.image_filename===pending.image_filename)){status('duplicateImage');return}batch.push(pending);pending=null;activeFile=null;clearCurrent(true);$('pdfs').value='';if(queue.length)bind($('queue'),'queueCount',queue.length);else clearText($('queue'));$('add').disabled=true;renderBatch();window.scrollTo({top:0,behavior:'smooth'});status(queue.length?'addedNext':'added') }
+$('add').onclick=addSeries;
 $('clearbatch').onclick=()=>{ if(confirm(t('confirmClear'))){ batch=[]; renderBatch() } };
 function downloadExport(blob, filename){
   const url=URL.createObjectURL(blob), link=node('a');
