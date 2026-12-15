@@ -164,7 +164,6 @@ def dispatch(path,data):
         manual=data.get('manual') is True
         if manual and data.get('confirm_manual') is not True:
             return dict(errors=['Confirm the manual entries before exporting.'],records=[],warnings=[])
-        if manual and c.T not in mapping: cfg['tolerance']=''
         errors=c.required_field_errors(cfg)
         if errors: return dict(errors=errors, records=[], warnings=[])
         records,warnings=c.make_records(cfg,rows,mapping,manual=manual)
@@ -183,7 +182,7 @@ def application(env,start):
     path=env.get('PATH_INFO','/'); method=env.get('REQUEST_METHOD','GET'); status='200 OK'; content_type='application/json; charset=utf-8'
     try:
         if path=='/healthz' and method=='GET':
-            body=b'{"status":"ok","version":"3.0.10"}'
+            body=b'{"status":"ok","version":"3.0.11"}'
         elif path=='/' and method=='GET':
             content_type='text/html; charset=utf-8'; body=(ROOT/'index.html').read_bytes()
         elif path=='/api/config' and method=='GET':
