@@ -564,9 +564,18 @@ def current_definitions(*texts):
     return sat,rise
 
 
+def normalize_current_heading(header):
+    """Strip only descriptive prefixes immediately followed by their current label."""
+    return re.sub(
+        r'(?i)^\s*(?:Saturation\s+Current\s+(?=Isat(?=\s|\d|\(|$))|'
+        r'Heat\s+Rating\s+Current\s+(?=Irms(?=\s|\d|\(|$)))',
+        '', header,
+    )
+
+
 def current_target(header,sat,rise):
     import unicodedata
-    norm=unicodedata.normalize('NFKC',header).replace('Ԩ','°C')
+    norm=normalize_current_heading(unicodedata.normalize('NFKC',header).replace('Ԩ','°C'))
     m=re.match(r'(?i)\s*Isat\s*(\d*)',norm)
     if m:
         # A generic Isat definition may apply, but never override a conflict.
@@ -695,7 +704,7 @@ def referenced_dimensions(text, tables, rows, mapping, headers, cfg):
         return
 
 
-DCR_HEADER = re.compile(r'(?i)^\s*DCR(?:\s*\d+)?\b')
+DCR_HEADER = re.compile(r'(?i)^\s*(?:D\.?\s*C\.?\s+Resistance|D\.?\s*C\.?\s*R\.?)(?:\s*\d+)?\b')
 DCR_TYP = re.compile(r'(?i)\b(?:typ(?:ical)?|nominal)\b')
 DCR_LIMIT = re.compile(r'(?i)\b(?:max(?:imum)?|min(?:imum)?)\b')
 
@@ -727,7 +736,7 @@ def dcr_columns(table, cells, cleaned, start, width):
         if unit and DCR_TYP.search(context) and not DCR_LIMIT.search(context):
             candidates[col] = unit
         else:
-            review[col] = 'DCR Typ not confirmed'
+            review[col] = 'DCR Max/Min source; Typ unavailable' if DCR_LIMIT.search(context) else 'DCR Typ not confirmed'
     if len(candidates) > 1:
         review.update({col: 'Multiple DCR Typ columns; verify winding' for col in candidates})
         candidates.clear()
@@ -776,7 +785,7 @@ def pdf_table_specs(doc, text, cfg):
                     target=dcr_typ[col]
                 elif col in dcr_review:
                     header[col]=h+' · '+dcr_review[col]
-                elif re.match(r'(?i)\s*(?:Isat|Irms)',norm):
+                elif re.match(r'(?i)\s*(?:Isat|Irms)',normalize_current_heading(norm)):
                     target,evidence=current_target(norm,sat,rise)
                     if target==SKIP:
                         restored=recover_isat_label(col,header,cleaned,sat)
@@ -958,6 +967,33 @@ def manual_description(ds, construction, ptype, tolerance_span=''):
     return ', '.join(s for s in [ordinary,*parts] if s)
 
 
+AEC_Q200 = re.compile(r'(?i)\bAEC[\s‐‑–—-]*Q[\s-]*200\b')
+AUTO_GRADE = re.compile(r'(?i)\bautomotive[\s-]+(?:grade|qualified)\b')
+CLAIM_NEGATIVE = re.compile(r'(?i)\b(?:not|non|no|pending|planned|target(?:ed)?|intended|optional|available upon request|in progress|under (?:test|qualification))\b')
+CLAIM_POSITIVE = re.compile(r'(?i)\b(?:compliant|compliance|qualified|certified|meets?|conforms?)\b')
+
+
+def automotive_series_short(summary, features):
+    """Label only the series short description, using positive source evidence."""
+    if not summary:
+        return summary
+    lines = [line.strip().lstrip('•*- ').strip() for line in features.splitlines()]
+    supporting = [line for line in lines if not CLAIM_NEGATIVE.search(line)]
+    aec = any(AEC_Q200.search(line) and (
+        CLAIM_POSITIVE.search(line) or AEC_Q200.fullmatch(line.rstrip('.'))
+    ) for line in supporting)
+    automotive = aec or any(AUTO_GRADE.search(line) for line in supporting)
+    if not automotive:
+        return summary
+    if not re.search(r'(?i)\bAutomotive\b', summary):
+        summary, inserted = re.subn(r'(?i)\b(SMD|DIP)\b', r'Automotive \1', summary, count=1)
+        if not inserted:
+            summary = 'Automotive ' + summary
+    if aec and not AEC_Q200.search(summary):
+        summary += ', AEC-Q200'
+    return summary
+
+
 def derive_preview(cfg, grid, mapping, manual=False):
     base={k:fmt(numeric(cfg[j])) for k,j in [('dimension_lmm_max','length'),('dimension_wmm_max','width'),('height_mm_max','height')] if str(cfg.get(j,'')).strip()}
     if cfg.get('tolerance') and (not manual or T in mapping):
@@ -988,6 +1024,7 @@ def derive_preview(cfg, grid, mapping, manual=False):
     span=series_tolerance_range(cfg.get('tolerance',''))
     summary=(manual_description if manual else series_description)(ds,cfg.get('construction',''),ptype,span)
     detailed=cfg.get('features','')
+    summary=automotive_series_short(summary, detailed)
     return {'summary_desc': summary, 'detailed_desc': detailed, 'count': len(ds)}
 
 
@@ -1052,6 +1089,7 @@ def make_records(cfg,grid,mapping,manual=False):
         warnings.append('Series tolerance range is for the series description only. Unspecified part tolerances are blank.')
     parent_summary=cfg.get('summary_desc','').strip() or (manual_description if manual else series_description)(ds,cfg['construction'],ptype,span)
     parent_detailed=cfg.get('detailed_desc','').strip() or cfg.get('features','').strip()
+    parent_short=automotive_series_short(parent_summary, cfg.get('features',''))
     result=[]
     langs=LANGS if cfg['lang']=='all' else [cfg['lang']]
     parent=slug(cfg['series'])
@@ -1060,7 +1098,7 @@ def make_records(cfg,grid,mapping,manual=False):
         # parent
         r=['']*N
         r[:8]=[lang,'parent','',cfg['series'],parent,cfg['cat'],parent,'']
-        r[12]=parent_summary; r[13]=parent_detailed; r[17]=cfg['filename']
+        r[12]=parent_short; r[13]=parent_detailed; r[17]=cfg['filename']
         if img_name: r[14]=image_url(img_name)
         for k,v in base.items():
             if k in H[19:] and k not in BLANK: setval(r,k,v+'%' if k==T and v else v)

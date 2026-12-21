@@ -240,4 +240,47 @@ class SeriesToleranceRangeTests(unittest.TestCase):
         self.assertIn('10%-15%',r['records'][0][12])
         self.assertFalse(r['records'][1][c.H.index(c.T)])
 
+class AutomotiveElectricalReleaseTests(unittest.TestCase):
+    def test_prefixed_current_table_only_maps_with_notes(self):
+        from types import SimpleNamespace as NS
+        heads=['ITG Part Number','Inductance 1 (uH) ± 20%','DCR (mΩ) Typ.',
+               'DCR (mΩ) Max.','Saturation\nCurrent\nIsat 3 (A)\nTyp. @25℃',
+               'Heat Rating\nCurrent\nIrms 4 (A)\nTyp. @25℃','L @ Isat (uH) Min.']
+        cells=[heads,['DEMO123-R10','0.10','1.30','1.60','35.00','34.00','0.07']]
+        txt='Electrical Characteristics\nNotes:\n3. Isat: inductance drop 30% (Ta=25℃).\n4. Irms: approximate temperature rise of 40℃.'
+        page=NS(get_text=lambda *args,**kw:txt,find_tables=lambda:NS(tables=[NS(extract=lambda:cells)]))
+        rows,mapping,headers=c.pdf_table_specs([page],txt,{'series':'DEMO123'})
+        self.assertEqual(mapping,[c.PN,'Inductance (uH)','DCR (mOhm)',c.SKIP,
+                                  'isat10amps_25c_drop_30','irmsamps_dt40c',c.SKIP])
+        self.assertIn('ΔL 30%',headers[4])
+        self.assertIn('ΔT 40°C',headers[5])
+        self.assertEqual(c.current_target(heads[4],{},set())[0],c.SKIP)
+        self.assertEqual(c.current_target(heads[5],{},set())[0],c.SKIP)
+
+    def test_dcr_typ_ambiguous_and_explicit_limit_are_separate(self):
+        heads=['Part Number','D.C. Resistance (mΩ) Typ.','DCR (mΩ) Max.','DCR (mΩ)']
+        targets,review=c.dcr_columns(None,[heads],heads,1,len(heads))
+        self.assertEqual(targets,{1:'DCR (mOhm)'})
+        self.assertEqual(review,{2:'DCR Max/Min source; Typ unavailable',3:'DCR Typ not confirmed'})
+
+    def test_merged_dcr_max_retains_limit_classification(self):
+        from types import SimpleNamespace as NS
+        cells=[['','DCR (mΩ)',''],['','Typ.','Max.'],['DEMO123-A','1','2']]
+        table=NS(rows=[NS(cells=[None,(10,0,30,10),None]),
+                       NS(cells=[None,(10,10,20,20),(20,10,30,20)]),
+                       NS(cells=[None,(10,20,20,30),(20,20,30,30)])])
+        targets,review=c.dcr_columns(table,cells,['Part Number','DCR (mΩ) Typ.','Max.'],2,3)
+        self.assertEqual(targets,{1:'DCR (mOhm)'})
+        self.assertEqual(review,{2:'DCR Max/Min source; Typ unavailable'})
+
+    def test_automotive_qualification_is_evidence_based_and_idempotent(self):
+        base='0.1uH, 20%, 1.3mOhm, 34.0A Max. SMD Molded Inductor'
+        f='• AEC-Q200 compliant .'
+        expected=base.replace(' SMD',' Automotive SMD')+', AEC-Q200'
+        self.assertEqual(c.automotive_series_short(base,f),expected)
+        self.assertEqual(c.automotive_series_short(expected,f),expected)
+        self.assertEqual(c.automotive_series_short(base,'Not AEC-Q200 qualified'),base)
+        self.assertEqual(c.automotive_series_short(base,'Automotive grade'),base.replace(' SMD',' Automotive SMD'))
+        self.assertEqual(c.automotive_series_short(base,'Ideal for automotive applications.'),base)
+
 if __name__=='__main__': unittest.main(verbosity=2)
